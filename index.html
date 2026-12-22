@@ -147,45 +147,94 @@ a:focus-visible{outline:2px solid #f08a84;outline-offset:4px}
 </div>
 <script>
 {
-const TONES = ['rgba(122,31,31,.75)', 'rgba(176,48,46,.5)', 'rgba(214,82,76,.42)', 'rgba(248,250,252,.16)'], ACC = '#f8fafc';
-const el = document.getElementById('hero'); let raf = 0, go;
-    const cv = el.querySelector('canvas'), cx = cv.getContext('2d'), mq = matchMedia('(prefers-reduced-motion: reduce)');
-    const N = 130, M = 72; let seed = 11;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const gauss = () => Math.sqrt(-2 * Math.log(rnd() || .5)) * Math.cos(6.283 * rnd());
-    const L = Array.from({ length: N }, () => ({ z: Math.max(-2.4, Math.min(2.4, gauss())), w: [1, 2, 3, 4].map((k) => ({ f: k * (1.5 + rnd() * 1.6), p: rnd() * 6.283, s: (rnd() - .5) * .5, a: (.5 + rnd()) / (k + .6) })) }));
-    let W = 0, H = 0, t = 0, last = 0, pull = 0, want = 0, vis = true, clock = 3.4, pick = 7;
-    const ptr = { x: .7, y: .5 }, aim = { x: .7, y: .5 };
-    const at = (l, u) => {
-      const g = Math.pow(u, 1.35), k = (1) * (W < 700 ? .62 : 1);
-      let y = l.z * .2; for (const w of l.w) y += Math.sin(w.f * u * 2.2 + w.p + t * w.s) * .045 * w.a;
-      y = .84 - .3 * u + y * g * k;
-      const d = (u - ptr.x) / .13; y += (ptr.y - y) * Math.exp(-d * d) * pull * .5 * Math.min(1, u * 2);
-      return y * H;
-    };
-    const trace = (l, end) => {
-      cx.beginPath(); let x = 0, y = 0; const n = Math.max(1, Math.round(M * end));
-      for (let j = 0; j <= n; j++) { const u = j / n * end; x = u * W; y = at(l, u); j ? cx.lineTo(x, y) : cx.moveTo(x, y); }
-      return [x, y];
-    };
-    const draw = () => {
-      if (!W) return; cx.clearRect(0, 0, W, H); cx.lineJoin = 'round'; cx.lineWidth = 1.15; 
-      L.forEach((l, i) => { cx.strokeStyle = TONES[i % 7 === 0 ? 3 : i % 3]; trace(l, 1); cx.stroke(); });
-      const e = Math.min(1, clock / 6), r = e * e * (3 - 2 * e), a = clock > 11 ? Math.max(0, 1 - (clock - 11) / 1.5) : 1;
-      if (r > .004) { cx.globalAlpha = a; cx.strokeStyle = cx.fillStyle = ACC; cx.lineWidth = 2; const [x, y] = trace(L[pick], r); cx.stroke(); if (r < 1) { cx.beginPath(); cx.arc(x, y, 3.5, 0, 6.283); cx.fill(); } cx.globalAlpha = 1; }
-    };
-    const loop = (now) => {
-      const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
-      t += dt * (1); clock += dt; if (clock > 13) { clock = 0; pick = (pick + 37) % N; }
-      pull += (want - pull) * .035; ptr.x += (aim.x - ptr.x) * .06; ptr.y += (aim.y - ptr.y) * .06;
-      draw(); raf = requestAnimationFrame(loop);
-    };
-    go = () => { cancelAnimationFrame(raf); if (mq.matches) { clock = 8; pull = 0; draw(); } else if (vis) raf = requestAnimationFrame(loop); };
-    el.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const r = el.getBoundingClientRect(); aim.x = (e.clientX - r.left) / r.width; aim.y = (e.clientY - r.top) / r.height; want = 1; });
-    el.addEventListener('pointerleave', () => { want = 0; });
-    const ro = new ResizeObserver(() => { W = el.clientWidth; H = el.clientHeight; const d = Math.min(devicePixelRatio || 1, 2); cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); draw(); });
-    const io = new IntersectionObserver((en) => { vis = en[en.length - 1].isIntersecting; go(); });
-    ro.observe(el); io.observe(el); mq.addEventListener('change', go); go();
+// Background lines. Redraws about 30 times a second, and lowers its own detail on slower computers.
+const TONES = ['rgba(122,31,31,.75)', 'rgba(176,48,46,.5)', 'rgba(214,82,76,.42)', 'rgba(248,250,252,.16)'], ACC = '#f8fafc', BG = '#120c0d';
+const LEVELS = [{ lines: 130, scale: 1.5 }, { lines: 100, scale: 1 }, { lines: 64, scale: 1 }];
+const el = document.getElementById('hero'), cv = el.querySelector('canvas'), cx = cv.getContext('2d', { alpha: false });
+const fan = document.createElement('canvas'), fx = fan.getContext('2d', { alpha: false }); // the red lines, kept as a picture between repaints
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+const N = 130, M = 48, K = 4, P = M + 1;
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const gauss = () => Math.sqrt(-2 * Math.log(rnd() || .5)) * Math.cos(6.283 * rnd());
+
+// Everything that doesn't change is worked out once, up front.
+const base = new Float32Array(N * P), sinA = new Float32Array(N * K * P), cosA = new Float32Array(N * K * P), speed = new Float32Array(N * K);
+const grow = new Float32Array(P), start = new Float32Array(P), mid = new Float32Array(P), near = new Float32Array(P), ys = new Float32Array(P);
+for (let j = 0; j < P; j++) { const u = j / M; grow[j] = Math.pow(u, 1.35); start[j] = Math.min(1, u * 2); mid[j] = .84 - .3 * u; }
+for (let i = 0; i < N; i++) {
+  const z = Math.max(-2.4, Math.min(2.4, gauss())) * .2;
+  for (let j = 0; j < P; j++) base[i * P + j] = z;
+  for (let k = 0; k < K; k++) {
+    const f = (k + 1) * (1.5 + rnd() * 1.6), p = rnd() * 6.283, q = i * K + k;
+    speed[q] = (rnd() - .5) * .5;
+    const a = (.5 + rnd()) / (k + 1.6) * .045;
+    for (let j = 0; j < P; j++) { const v = f * j / M * 2.2 + p; sinA[q * P + j] = Math.sin(v) * a; cosA[q * P + j] = Math.cos(v) * a; }
+  }
+}
+
+let W = 0, H = 0, t = 0, last = 0, pull = 0, want = 0, vis = true, clock = 3.4, pick = 7, raf = 0, level = 0, still = false, drew = false, slow = 0, seen = 0, prev = 0, painted = 0;
+const ptr = { x: .7, y: .5 }, aim = { x: .7, y: .5 };
+
+const shape = (i) => {
+  const s = W < 700 ? .62 : 1;
+  for (let j = 0; j < P; j++) ys[j] = base[i * P + j];
+  for (let k = 0; k < K; k++) {
+    const q = i * K + k, c = Math.cos(t * speed[q]), d = Math.sin(t * speed[q]), o = q * P;
+    for (let j = 0; j < P; j++) ys[j] += sinA[o + j] * c + cosA[o + j] * d;
+  }
+  for (let j = 0; j < P; j++) { let y = mid[j] + ys[j] * grow[j] * s; y += (ptr.y - y) * near[j]; ys[j] = y * H; }
+};
+const paintFan = (n, dx) => {
+  fx.fillStyle = BG; fx.fillRect(0, 0, W, H); fx.lineJoin = 'round'; fx.lineWidth = 1.15;
+  for (let j = 0; j < P; j++) { const d = (j / M - ptr.x) / .13; near[j] = pull < .002 ? 0 : Math.exp(-d * d) * pull * .5 * start[j]; }
+  for (let i = 0; i < n; i++) {
+    shape(i); fx.strokeStyle = TONES[i % 7 === 0 ? 3 : i % 3];
+    fx.beginPath(); fx.moveTo(0, ys[0]); for (let j = 1; j < P; j++) fx.lineTo(j * dx, ys[j]); fx.stroke();
+  }
+};
+const draw = (force) => {
+  if (!W) return;
+  const n = LEVELS[level].lines, dx = W / M, now = performance.now();
+  // The red lines drift slowly, so they only need a fresh repaint about 12 times a second unless the pointer is bending them.
+  if (force || now - painted > (pull > .01 ? 30 : 80)) { painted = now; paintFan(n, dx); }
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(fan, 0, 0); cx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); cx.lineJoin = 'round';
+  const e = Math.min(1, clock / 6), r = e * e * (3 - 2 * e), a = clock > 11 ? Math.max(0, 1 - (clock - 11) / 1.5) : 1;
+  if (r > .004 && a > 0) {
+    shape(pick % n);
+    const end = r * M, full = Math.floor(end), f = end - full;
+    cx.globalAlpha = a; cx.strokeStyle = cx.fillStyle = ACC; cx.lineWidth = 2;
+    cx.beginPath(); cx.moveTo(0, ys[0]); for (let j = 1; j <= full; j++) cx.lineTo(j * dx, ys[j]);
+    if (full < M) { const x = end * dx, y = ys[full] + (ys[full + 1] - ys[full]) * f; cx.lineTo(x, y); cx.stroke(); cx.beginPath(); cx.arc(x, y, 3.5, 0, 6.283); cx.fill(); } else cx.stroke();
+    cx.globalAlpha = 1;
+  }
+};
+const size = () => {
+  W = el.clientWidth; H = el.clientHeight;
+  const d = Math.min(devicePixelRatio || 1, LEVELS[level].scale);
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d); fan.width = cv.width; fan.height = cv.height; fx.setTransform(d, 0, 0, d, 0, 0); draw(true);
+};
+const rest = () => { still = true; clock = 8; pull = 0; draw(true); };
+const loop = (now) => {
+  // If frames that follow a redraw keep arriving late, step down a level, and finally hold still.
+  if (drew) { seen++; if (now - prev > 45) slow++; if (seen === 24) { const bad = slow > 12; seen = slow = 0; if (bad) { if (level < LEVELS.length - 1) { level++; size(); } else { rest(); return; } } } }
+  prev = now; drew = false;
+  if (now - last > 30) {
+    const dt = Math.min(.1, (now - last) / 1000), f = dt * 60; last = now;
+    t += dt; clock += dt; if (clock > 13) { clock = 0; pick = (pick + 37) % N; }
+    pull += (want - pull) * (1 - Math.pow(.965, f));
+    const g = 1 - Math.pow(.94, f); ptr.x += (aim.x - ptr.x) * g; ptr.y += (aim.y - ptr.y) * g;
+    draw(); drew = true;
+  }
+  raf = requestAnimationFrame(loop);
+};
+const go = () => { cancelAnimationFrame(raf); drew = false; seen = slow = 0; if (mq.matches || still) rest(); else if (vis) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+el.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const r = el.getBoundingClientRect(); aim.x = (e.clientX - r.left) / r.width; aim.y = (e.clientY - r.top) / r.height; want = 1; }, { passive: true });
+el.addEventListener('pointerleave', () => { want = 0; });
+new ResizeObserver(size).observe(el);
+new IntersectionObserver((en) => { vis = en[en.length - 1].isIntersecting; go(); }).observe(el);
+mq.addEventListener('change', () => { still = false; go(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) go(); });
 }
 </script>
 </body>
