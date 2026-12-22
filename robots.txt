@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://greg-oyan.github.io/sitemap.xml
