@@ -147,94 +147,158 @@ a:focus-visible{outline:2px solid #f08a84;outline-offset:4px}
 </div>
 <script>
 {
-// Background lines. Redraws about 30 times a second, and lowers its own detail on slower computers.
-const TONES = ['rgba(122,31,31,.75)', 'rgba(176,48,46,.5)', 'rgba(214,82,76,.42)', 'rgba(248,250,252,.16)'], ACC = '#f8fafc', BG = '#120c0d';
-const LEVELS = [{ lines: 130, scale: 1.5 }, { lines: 100, scale: 1 }, { lines: 64, scale: 1 }];
-const el = document.getElementById('hero'), cv = el.querySelector('canvas'), cx = cv.getContext('2d', { alpha: false });
-const fan = document.createElement('canvas'), fx = fan.getContext('2d', { alpha: false }); // the red lines, kept as a picture between repaints
-const mq = matchMedia('(prefers-reduced-motion: reduce)');
-const N = 130, M = 48, K = 4, P = M + 1;
+// Background lines. Drawn by the graphics chip when there is one; otherwise drawn a few lines at a time so the page never stalls.
+const el = document.getElementById('hero'), mq = matchMedia('(prefers-reduced-motion: reduce)');
+let cv = el.querySelector('canvas');
+const N = 130, K = 4, BG = [18, 12, 13];
+const TONES = [[122, 31, 31, .75], [176, 48, 46, .5], [214, 82, 76, .42], [248, 250, 252, .16]];
+const tone = (i) => TONES[i % 7 === 0 ? 3 : i % 3];
+
+// The lines: a resting height, and four slow waves each (frequency, phase, speed, size).
 let seed = 11;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const gauss = () => Math.sqrt(-2 * Math.log(rnd() || .5)) * Math.cos(6.283 * rnd());
+const lines = Array.from({ length: N }, () => ({
+  z: Math.max(-2.4, Math.min(2.4, gauss())) * .2,
+  w: Array.from({ length: K }, (_, k) => { const f = (k + 1) * (1.5 + rnd() * 1.6) * 2.2, p = rnd() * 6.283, s = (rnd() - .5) * .5; return [f, p, s, (.5 + rnd()) / (k + 1.6) * .045]; })
+}));
 
-// Everything that doesn't change is worked out once, up front.
-const base = new Float32Array(N * P), sinA = new Float32Array(N * K * P), cosA = new Float32Array(N * K * P), speed = new Float32Array(N * K);
-const grow = new Float32Array(P), start = new Float32Array(P), mid = new Float32Array(P), near = new Float32Array(P), ys = new Float32Array(P);
-for (let j = 0; j < P; j++) { const u = j / M; grow[j] = Math.pow(u, 1.35); start[j] = Math.min(1, u * 2); mid[j] = .84 - .3 * u; }
-for (let i = 0; i < N; i++) {
-  const z = Math.max(-2.4, Math.min(2.4, gauss())) * .2;
-  for (let j = 0; j < P; j++) base[i * P + j] = z;
-  for (let k = 0; k < K; k++) {
-    const f = (k + 1) * (1.5 + rnd() * 1.6), p = rnd() * 6.283, q = i * K + k;
-    speed[q] = (rnd() - .5) * .5;
-    const a = (.5 + rnd()) / (k + 1.6) * .045;
-    for (let j = 0; j < P; j++) { const v = f * j / M * 2.2 + p; sinA[q * P + j] = Math.sin(v) * a; cosA[q * P + j] = Math.cos(v) * a; }
-  }
-}
+let W = 0, H = 0, raf = 0, last = 0, vis = true, view = null;
+const st = { t: 0, clock: 3.4, pick: 7, pull: 0, want: 0, x: .7, y: .5, ax: .7, ay: .5 };
+const advance = (dt) => {
+  const f = dt * 60, g = 1 - Math.pow(.94, f);
+  st.t += dt; st.clock += dt; if (st.clock > 13) { st.clock = 0; st.pick = (st.pick + 37) % N; }
+  st.pull += (st.want - st.pull) * (1 - Math.pow(.965, f)); st.x += (st.ax - st.x) * g; st.y += (st.ay - st.y) * g;
+};
+const reveal = () => { const e = Math.min(1, st.clock / 6); return e * e * (3 - 2 * e); };
+const fade = () => st.clock > 11 ? Math.max(0, 1 - (st.clock - 11) / 1.5) : 1;
 
-let W = 0, H = 0, t = 0, last = 0, pull = 0, want = 0, vis = true, clock = 3.4, pick = 7, raf = 0, level = 0, still = false, drew = false, slow = 0, seen = 0, prev = 0, painted = 0;
-const ptr = { x: .7, y: .5 }, aim = { x: .7, y: .5 };
+const gpuView = () => {
+  const gl = cv.getContext('webgl2', { alpha: false, antialias: false });
+  if (!gl) return null;
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const weak = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); // no real graphics chip: start on the lighter setting
+  const VS = `#version 300 es
+  in vec2 a; in float z; in vec4 f, p, s, m, c;
+  uniform vec2 R, P; uniform float t, pull, sp, w, end, dot_; out vec4 col; out float d;
+  float Y(float u) {
+    float y = .84 - .3 * u + (z + dot(sin(f * u + p + t * s), m)) * pow(max(u, 0.), 1.35) * sp, q = (u - P.x) / .13;
+    return (y + (P.y - y) * exp(-q * q) * pull * .5 * min(1., u * 2.)) * R.y;
+  }
+  void main() {
+    float u = a.x * end, e = .004; vec2 b = vec2(u * R.x, Y(u));
+    if (dot_ > 0.) { b = vec2(end * R.x, Y(end)); gl_PointSize = 2. * dot_ + 2.; }
+    else { vec2 g = normalize(vec2(2. * e * R.x, Y(u + e) - Y(max(u - e, 0.)))); d = a.y * (w * .5 + 1.); b += vec2(-g.y, g.x) * d; }
+    col = c; gl_Position = vec4(b.x / R.x * 2. - 1., 1. - b.y / R.y * 2., 0., 1.);
+  }`;
+  const FS = `#version 300 es
+  precision highp float; in vec4 col; in float d; uniform float w, dot_, fade; out vec4 o;
+  void main() {
+    float k = dot_ > 0. ? clamp(dot_ + .5 - length(gl_PointCoord - .5) * (2. * dot_ + 2.), 0., 1.) : clamp(w * .5 + .5 - abs(d), 0., 1.);
+    float A = col.a * k * fade; o = vec4(col.rgb * A, A);
+  }`;
+  const pr = gl.createProgram();
+  for (const [ty, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const sh = gl.createShader(ty); gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(pr, sh); }
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  gl.useProgram(pr);
+  const U = (n) => gl.getUniformLocation(pr, n), A = (n) => gl.getAttribLocation(pr, n), M = 96;
+  const strip = new Float32Array((M + 1) * 4); for (let j = 0; j <= M; j++) strip.set([j / M, -1, j / M, 1], j * 4);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, strip, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(A('a')); gl.vertexAttribPointer(A('a'), 2, gl.FLOAT, false, 0, 0);
+  // Each line is stored twice: once red, once white.
+  const F = 21, data = new Float32Array(N * 2 * F);
+  lines.forEach((l, i) => [tone(i), [248, 250, 252, 1]].forEach((c, v) => data.set([l.z, ...[0, 1, 2, 3].flatMap((n) => l.w.map((q) => q[n])), c[0] / 255, c[1] / 255, c[2] / 255, c[3]], (i + v * N) * F)));
+  const inst = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, inst); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  const from = (i) => [['z', 1, 0], ['f', 4, 1], ['p', 4, 5], ['s', 4, 9], ['m', 4, 13], ['c', 4, 17]].forEach(([n, k, o]) => { const q = A(n); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, k, gl.FLOAT, false, F * 4, (i * F + o) * 4); gl.vertexAttribDivisor(q, 1); });
+  const u = Object.fromEntries(['R', 'P', 't', 'pull', 'sp', 'w', 'end', 'dot_', 'fade'].map((n) => [n, U(n)]));
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(BG[0] / 255, BG[1] / 255, BG[2] / 255, 1);
+  let D = 1, most = weak ? 1 : 2;
+  return {
+    name: 'gpu', gap: weak ? 30 : 0,
+    ease() { most = 1; this.gap = 30; size(); },
+    size() { D = Math.min(devicePixelRatio || 1, most); cv.width = Math.round(W * D); cv.height = Math.round(H * D); gl.viewport(0, 0, cv.width, cv.height); },
+    draw() {
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(u.R, cv.width, cv.height); gl.uniform2f(u.P, st.x, st.y); gl.uniform1f(u.t, st.t); gl.uniform1f(u.pull, st.pull); gl.uniform1f(u.sp, W < 700 ? .62 : 1);
+      gl.uniform1f(u.dot_, 0); gl.uniform1f(u.end, 1); gl.uniform1f(u.fade, 1); gl.uniform1f(u.w, 1.15 * D);
+      from(0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (M + 1) * 2, N);
+      const r = reveal(), a = fade(); if (r < .004 || !a) return;
+      from(N + st.pick); gl.uniform1f(u.end, r); gl.uniform1f(u.fade, a); gl.uniform1f(u.w, 2 * D); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (M + 1) * 2, 1);
+      if (r < 1) { gl.uniform1f(u.dot_, 3.5 * D); gl.drawArraysInstanced(gl.POINTS, 0, 1, 1); }
+    }
+  };
+};
 
-const shape = (i) => {
-  const s = W < 700 ? .62 : 1;
-  for (let j = 0; j < P; j++) ys[j] = base[i * P + j];
-  for (let k = 0; k < K; k++) {
-    const q = i * K + k, c = Math.cos(t * speed[q]), d = Math.sin(t * speed[q]), o = q * P;
-    for (let j = 0; j < P; j++) ys[j] += sinA[o + j] * c + cosA[o + j] * d;
-  }
-  for (let j = 0; j < P; j++) { let y = mid[j] + ys[j] * grow[j] * s; y += (ptr.y - y) * near[j]; ys[j] = y * H; }
+const cpuView = () => {
+  const cx = cv.getContext('2d', { alpha: false }), M = 48, P = M + 1, bg = `rgb(${BG})`;
+  const mk = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d', { alpha: false, willReadFrequently: true }), near: new Float32Array(P), t: 0, y: .5 }; };
+  let done = mk(), next = mk(), n = N, i = 0, busy = false, spent = 0, passes = 0, best = 1e9, cap = 1.25, D = 1;
+  const ys = new Float32Array(P), sn = new Float32Array(N * K * P), cs = new Float32Array(N * K * P);
+  lines.forEach((l, a) => l.w.forEach(([f, p, , m], k) => { for (let j = 0; j < P; j++) { const v = f * j / M + p, o = (a * K + k) * P + j; sn[o] = Math.sin(v) * m; cs[o] = Math.cos(v) * m; } }));
+  const shape = (a, b) => {
+    const s = W < 700 ? .62 : 1; ys.fill(lines[a].z);
+    for (let k = 0; k < K; k++) { const v = b.t * lines[a].w[k][2], c = Math.cos(v), d = Math.sin(v), o = (a * K + k) * P; for (let j = 0; j < P; j++) ys[j] += sn[o + j] * c + cs[o + j] * d; }
+    for (let j = 0; j < P; j++) { const u = j / M; let y = .84 - .3 * u + ys[j] * Math.pow(u, 1.35) * s; y += (b.y - y) * b.near[j]; ys[j] = y * H; }
+  };
+  const begin = () => {
+    busy = true; i = 0; spent = 0; next.t = st.t; next.y = st.y;
+    for (let j = 0; j < P; j++) { const u = j / M, q = (u - st.x) / .13; next.near[j] = st.pull < .002 ? 0 : Math.exp(-q * q) * st.pull * .5 * Math.min(1, u * 2); }
+    next.x.fillStyle = bg; next.x.fillRect(0, 0, W, H);
+  };
+  const work = (ms) => {
+    const s = performance.now(), dx = W / M, x = next.x; let k = 0;
+    while (i < n && (k < 4 || performance.now() - s < ms)) { shape(i, next); const c = tone(i); x.strokeStyle = `rgba(${c})`; x.beginPath(); x.moveTo(0, ys[0]); for (let j = 1; j < P; j++) x.lineTo(j * dx, ys[j]); x.stroke(); i++; k++; }
+    spent += performance.now() - s;
+    if (i >= n) {
+      [done, next] = [next, done]; busy = false; best = Math.min(best, spent / n);
+      if (++passes === 3) { if (best * n > 26 && cap > 1) { cap = 1; api.size(); } n = Math.max(56, Math.min(N, Math.floor(26 / best))); } // settle once, early on
+    }
+  };
+  const api = {
+    name: 'cpu', gap: 30,
+    size() {
+      D = Math.min(devicePixelRatio || 1, cap); cv.width = Math.round(W * D); cv.height = Math.round(H * D);
+      for (const b of [done, next]) { b.c.width = cv.width; b.c.height = cv.height; b.x.setTransform(D, 0, 0, D, 0, 0); b.x.lineWidth = 1.15; b.x.lineJoin = 'round'; }
+      begin(); while (busy && i < n) work(1e9);
+    },
+    draw(all) {
+      if (!busy) begin(); work(all ? 1e9 : st.pull > .01 ? 9 : 5);
+      cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(done.c, 0, 0); cx.setTransform(D, 0, 0, D, 0, 0);
+      const r = reveal(), a = fade(), dx = W / M; if (r < .004 || !a) return;
+      shape(st.pick, done); const end = r * M, full = Math.floor(end);
+      cx.globalAlpha = a; cx.strokeStyle = cx.fillStyle = '#f8fafc'; cx.lineWidth = 2; cx.lineJoin = 'round';
+      cx.beginPath(); cx.moveTo(0, ys[0]); for (let j = 1; j <= full; j++) cx.lineTo(j * dx, ys[j]);
+      if (full < M) { const x = end * dx, y = ys[full] + (ys[full + 1] - ys[full]) * (end - full); cx.lineTo(x, y); cx.stroke(); cx.beginPath(); cx.arc(x, y, 3.5, 0, 6.283); cx.fill(); } else cx.stroke();
+      cx.globalAlpha = 1;
+    }
+  };
+  return api;
 };
-const paintFan = (n, dx) => {
-  fx.fillStyle = BG; fx.fillRect(0, 0, W, H); fx.lineJoin = 'round'; fx.lineWidth = 1.15;
-  for (let j = 0; j < P; j++) { const d = (j / M - ptr.x) / .13; near[j] = pull < .002 ? 0 : Math.exp(-d * d) * pull * .5 * start[j]; }
-  for (let i = 0; i < n; i++) {
-    shape(i); fx.strokeStyle = TONES[i % 7 === 0 ? 3 : i % 3];
-    fx.beginPath(); fx.moveTo(0, ys[0]); for (let j = 1; j < P; j++) fx.lineTo(j * dx, ys[j]); fx.stroke();
-  }
+
+const go = () => {
+  cancelAnimationFrame(raf); if (!W) return;
+  if (mq.matches) { st.clock = 8; st.pull = 0; view.draw(true); return; }
+  if (vis && !document.hidden) { last = performance.now(); count = 0; raf = requestAnimationFrame(loop); }
 };
-const draw = (force) => {
-  if (!W) return;
-  const n = LEVELS[level].lines, dx = W / M, now = performance.now();
-  // The red lines drift slowly, so they only need a fresh repaint about 12 times a second unless the pointer is bending them.
-  if (force || now - painted > (pull > .01 ? 30 : 80)) { painted = now; paintFan(n, dx); }
-  cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(fan, 0, 0); cx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); cx.lineJoin = 'round';
-  const e = Math.min(1, clock / 6), r = e * e * (3 - 2 * e), a = clock > 11 ? Math.max(0, 1 - (clock - 11) / 1.5) : 1;
-  if (r > .004 && a > 0) {
-    shape(pick % n);
-    const end = r * M, full = Math.floor(end), f = end - full;
-    cx.globalAlpha = a; cx.strokeStyle = cx.fillStyle = ACC; cx.lineWidth = 2;
-    cx.beginPath(); cx.moveTo(0, ys[0]); for (let j = 1; j <= full; j++) cx.lineTo(j * dx, ys[j]);
-    if (full < M) { const x = end * dx, y = ys[full] + (ys[full + 1] - ys[full]) * f; cx.lineTo(x, y); cx.stroke(); cx.beginPath(); cx.arc(x, y, 3.5, 0, 6.283); cx.fill(); } else cx.stroke();
-    cx.globalAlpha = 1;
-  }
-};
-const size = () => {
-  W = el.clientWidth; H = el.clientHeight;
-  const d = Math.min(devicePixelRatio || 1, LEVELS[level].scale);
-  cv.width = Math.round(W * d); cv.height = Math.round(H * d); fan.width = cv.width; fan.height = cv.height; fx.setTransform(d, 0, 0, d, 0, 0); draw(true);
-};
-const rest = () => { still = true; clock = 8; pull = 0; draw(true); };
+let count = 0, since = 0;
 const loop = (now) => {
-  // If frames that follow a redraw keep arriving late, step down a level, and finally hold still.
-  if (drew) { seen++; if (now - prev > 45) slow++; if (seen === 24) { const bad = slow > 12; seen = slow = 0; if (bad) { if (level < LEVELS.length - 1) { level++; size(); } else { rest(); return; } } } }
-  prev = now; drew = false;
-  if (now - last > 30) {
-    const dt = Math.min(.1, (now - last) / 1000), f = dt * 60; last = now;
-    t += dt; clock += dt; if (clock > 13) { clock = 0; pick = (pick + 37) % N; }
-    pull += (want - pull) * (1 - Math.pow(.965, f));
-    const g = 1 - Math.pow(.94, f); ptr.x += (aim.x - ptr.x) * g; ptr.y += (aim.y - ptr.y) * g;
-    draw(); drew = true;
-  }
+  // A weak graphics chip gets a lighter setting, once. The lines always keep moving.
+  if (view.ease && !view.gap) { if (!count++) since = now; else if (count > 90) { if ((now - since) / 90 > 26) view.ease(); count = 0; } }
+  if (now - last >= view.gap) { advance(Math.min(.1, Math.max(0, now - last) / 1000)); last = now; view.draw(); }
   raf = requestAnimationFrame(loop);
 };
-const go = () => { cancelAnimationFrame(raf); drew = false; seen = slow = 0; if (mq.matches || still) rest(); else if (vis) { last = performance.now(); raf = requestAnimationFrame(loop); } };
-el.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const r = el.getBoundingClientRect(); aim.x = (e.clientX - r.left) / r.width; aim.y = (e.clientY - r.top) / r.height; want = 1; }, { passive: true });
-el.addEventListener('pointerleave', () => { want = 0; });
-new ResizeObserver(size).observe(el);
+const size = () => { W = el.clientWidth; H = el.clientHeight; view.size(); view.draw(true); };
+const use = (v) => { view = v; el.dataset.renderer = v.name; };
+const swap = () => { const c = cv.cloneNode(false); cv.replaceWith(c); cv = c; use(cpuView()); if (W) { size(); go(); } };
+
+const g = gpuView();
+if (g) { use(g); cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); swap(); }, { once: true }); } else swap();
+el.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const r = el.getBoundingClientRect(); st.ax = (e.clientX - r.left) / r.width; st.ay = (e.clientY - r.top) / r.height; st.want = 1; }, { passive: true });
+el.addEventListener('pointerleave', () => { st.want = 0; });
+new ResizeObserver(() => { size(); go(); }).observe(el);
 new IntersectionObserver((en) => { vis = en[en.length - 1].isIntersecting; go(); }).observe(el);
-mq.addEventListener('change', () => { still = false; go(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) go(); });
+mq.addEventListener('change', go);
+document.addEventListener('visibilitychange', go);
 }
 </script>
 </body>
