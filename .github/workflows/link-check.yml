@@ -1,0 +1,47 @@
+name: Weekly link check
+
+on:
+  schedule:
+    - cron: '0 14 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: weekly-link-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - id: check
+        run: node scripts/check-links.mjs --report link-check-report.md
+      - name: Open or update the link check issue
+        if: failure() && steps.check.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { existsSync, readFileSync } = require('node:fs');
+            const title = 'Weekly link check failed';
+            const marker = '<!-- weekly-link-check -->';
+            const path = 'link-check-report.md';
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const report = existsSync(path) ? readFileSync(path, 'utf8') : 'The checker did not produce a report.';
+            const body = `${marker}\n\n${report}\n[Workflow run](${run})`;
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              ...context.repo, state: 'open', per_page: 100,
+            });
+            const existing = issues.find(issue => !issue.pull_request &&
+              (issue.title === title || issue.body?.includes(marker)));
+            if (existing) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: existing.number, body });
+            } else {
+              await github.rest.issues.create({ ...context.repo, title, body });
+            }
