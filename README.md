@@ -1,3 +1,3 @@
 # Greg Oyan
 
-Source for [greg-oyan.github.io](https://greg-oyan.github.io/). One static page, no build step. Edit `index.html` and push.
+[Personal website](https://greg-oyan.github.io/) by Greg Oyan. Serve the repository root as static HTML. Keep the project pages, homepage links, sitemap and llms.txt in sync.
