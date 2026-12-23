@@ -16,9 +16,9 @@ const test = base.extend({
       await mkdir(join(root, 'projects', 'guide'), { recursive: true });
       await copyFile(join(__dirname, '../scripts/check-links.mjs'), join(root, 'scripts/check-links.mjs'));
       await Promise.all(['index.html', 'projects/guide/index.html', 'sitemap.xml', 'llms.txt'].map(file => write(file, '')));
-      const run = async () => {
+      const run = async (...nodeArgs) => {
         const { stdout, code } = await exec(process.execPath, [
-          'scripts/check-links.mjs', '--json', 'report.json', '--report', 'report.md',
+          ...nodeArgs, 'scripts/check-links.mjs', '--json', 'report.json', '--report', 'report.md',
         ], { cwd: root }).catch(error => {
           if (error.code !== 1 || error.stderr) throw error;
           return error;
@@ -65,7 +65,7 @@ test('link checker resolves local links and retries HTTP without doubling duplic
 
   const result = await portfolio.run();
   expect(result.status).toBe(0);
-  expect(result.json).toEqual({ counts: { internal: 2, external: 2, mailto: 1, invalid: 0 }, broken: [] });
+  expect(result.json).toEqual({ counts: { internal: 2, external: 2, mailto: 1, invalid: 0 }, broken: [], warnings: [] });
   expect(http.requests.filter(request => request.url === '/fallback').map(request => request.method)).toEqual(['HEAD', 'GET']);
   expect(http.requests.filter(request => request.url === '/retry').map(request => request.method)).toEqual(['HEAD', 'HEAD', 'HEAD']);
   expect(http.requests.every(({ agent }) => agent.includes('weekly link check'))).toBe(true);
@@ -93,4 +93,40 @@ test('link checker exits nonzero and writes reports of missing targets, anchors,
   expect(result.json.broken.every(({ sources }) => sources.join() === 'index.html')).toBe(true);
   expect(result.markdown).toContain('Checked 2 internal, 1 external and 1 mailto links; 4 broken.');
   expect(result.markdown).toContain('HTTP 404 after 3 attempts');
+});
+
+test('only HTTP 999 from either LinkedIn hostname is a warning', async ({ portfolio }) => {
+  await portfolio.write('mock-http.mjs', `
+    globalThis.fetch = async (url, { method }) => {
+      const { hostname, pathname } = new URL(url);
+      const status = pathname === '/missing' ? 404
+        : hostname === 'www.linkedin.com' && method === 'HEAD' ? 405 : 999;
+      return { url, status, ok: false };
+    };
+  `);
+  const linkedin = `
+    <a href="https://linkedin.com/in/example">LinkedIn</a>
+    <a href="https://www.linkedin.com/in/example">LinkedIn</a>
+  `;
+  await portfolio.write('index.html', linkedin);
+  const warned = await portfolio.run('--import=./mock-http.mjs');
+  expect(warned.status).toBe(0);
+  expect(warned.json.broken).toEqual([]);
+  expect(warned.json.warnings.map(({ url }) => url)).toEqual([
+    'https://linkedin.com/in/example',
+    'https://www.linkedin.com/in/example',
+  ]);
+  expect(warned.stdout).toContain('0 broken. 2 warnings.');
+  expect(warned.markdown).toContain('Warning: https://linkedin.com/in/example: HTTP 999');
+
+  await portfolio.write('index.html', linkedin + `
+    <a href="https://linkedin.com/missing">Missing LinkedIn page</a>
+    <a href="https://subdomain.linkedin.com/in/example">Different hostname</a>
+  `);
+  const failed = await portfolio.run('--import=./mock-http.mjs');
+  expect(failed.status).toBe(1);
+  expect(failed.json.broken.map(({ error }) => error)).toEqual([
+    'HTTP 404 after 3 attempts',
+    'HTTP 999 after 3 attempts',
+  ]);
 });

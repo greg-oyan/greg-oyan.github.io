@@ -145,13 +145,16 @@ async function checkHttp(url) {
         await response.body?.cancel();
       }
       if (response.ok) return null;
+      if (response.status === 999 && ['linkedin.com', 'www.linkedin.com'].includes(new URL(response.url).hostname)) {
+        return { warning: 'HTTP 999 (LinkedIn blocks automated requests; verify in a browser)' };
+      }
       error = `HTTP ${response.status}`;
     } catch (cause) {
       error = cause.name === 'TimeoutError' ? 'Request timed out' : cause.cause?.code ?? cause.message;
     }
     if (attempt < 2) await delay(500 * 2 ** attempt);
   }
-  return `${error} after 3 attempts`;
+  return { error: `${error} after 3 attempts` };
 }
 
 const { values } = parseArgs({ options: { json: { type: 'string' }, report: { type: 'string' } } });
@@ -179,31 +182,32 @@ for (const source of sources) {
 
 const counts = { internal: 0, external: 0, mailto: 0, invalid: 0 };
 const broken = [];
+const warnings = [];
 const links = [...checks.values()];
 for (let offset = 0; offset < links.length; offset += 4) {
   const results = await Promise.all(links.slice(offset, offset + 4).map(async link => {
     counts[link.type]++;
-    let error = link.error;
-    if (!error) {
-      if (link.type === 'internal') error = await checkInternal(link);
-      if (link.type === 'external') error = await checkHttp(link.url);
-      if (link.type === 'mailto') error = checkMailto(link.url);
-    }
-    return error ? { type: link.type, url: link.url, error, sources: [...link.sources] } : null;
+    const result = link.type === 'external'
+      ? await checkHttp(link.url)
+      : { error: link.error ?? (link.type === 'internal' ? await checkInternal(link) : checkMailto(link.url)) };
+    if (!result?.error && !result?.warning) return null;
+    return { type: link.type, url: link.url, ...result, sources: [...link.sources] };
   }));
-  broken.push(...results.filter(Boolean));
+  broken.push(...results.filter(result => result?.error));
+  warnings.push(...results.filter(result => result?.warning));
 }
 
 const summary = `Checked ${counts.internal} internal, ${counts.external} external and ${counts.mailto} mailto links`
-  + `${counts.invalid ? ` (${counts.invalid} invalid URLs)` : ''}; ${broken.length} broken.`;
-const failure = ({ url, error, sources }) => `${url}: ${error} (in ${sources.join(', ')})`;
+  + `${counts.invalid ? ` (${counts.invalid} invalid URLs)` : ''}; ${broken.length} broken.`
+  + (warnings.length ? ` ${warnings.length} warning${warnings.length === 1 ? '' : 's'}.` : '');
+const detail = ({ url, error, warning, sources }) => `${warning ? 'Warning: ' : ''}${url}: ${error ?? warning} (in ${sources.join(', ')})`;
 console.log(summary);
-for (const link of broken) console.log(failure(link));
+for (const link of [...broken, ...warnings]) console.log(detail(link));
 
-if (values.json) await writeFile(values.json, `${JSON.stringify({ counts, broken }, null, 2)}\n`);
+if (values.json) await writeFile(values.json, `${JSON.stringify({ counts, broken, warnings }, null, 2)}\n`);
 if (values.report) {
   const escape = text => text.replace(/[\\`*_{}[\]()<>#!|]/g, '\\$&');
-  const lines = ['# Weekly link check', '', summary, ...broken.map(link => `- ${escape(failure(link))}`)];
+  const lines = ['# Weekly link check', '', summary, ...[...broken, ...warnings].map(link => `- ${escape(detail(link))}`)];
   await writeFile(values.report, `${lines.join('\n')}\n`);
 }
 if (broken.length) process.exitCode = 1;
