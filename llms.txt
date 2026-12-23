@@ -1,0 +1,21 @@
+# Greg Oyan
+
+> AI and analytics consultant in San Diego and author of The Good Return.
+
+## Projects
+
+- [Technical Fluency for Non-Engineers](https://greg-oyan.github.io/projects/tech-fluency/): Greg Oyan built 43 interactive lessons for people who work with software teams. The lessons cover how applications store data, call APIs and use AI.
+- [The Pauline Witness](https://greg-oyan.github.io/projects/the-pauline-witness/): Greg Oyan examines the textual evidence behind a reconstruction of the apostle Paul’s teaching.
+- [The Prophetic Timeline](https://greg-oyan.github.io/projects/prophetic_timeline/): Greg Oyan arranged 42 events from Creation to the New Creation in an interactive biblical timeline.
+- [Project Echoes](https://greg-oyan.github.io/projects/project-echoes/): Greg Oyan and contributors developed tools for comparing the Hebrew and Aramaic Old Testament with the Greek New Testament at the token level.
+- [What Do You See?](https://greg-oyan.github.io/projects/Assumptions_Essay/): Greg Oyan’s interactive essay examines how memory, media and culture shape five pictures of history.
+- [Decision Friction Engine](https://greg-oyan.github.io/projects/decision-engine/): Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.
+- [Lunar Gateway Application Ecosystem](https://greg-oyan.github.io/projects/lunar-gateway/): Greg Oyan built an independent 3D simulation and a set of interactive tools for exploring NASA’s Lunar Gateway program.
+- [Argus](https://greg-oyan.github.io/projects/argus/): Greg Oyan built a Python pipeline and a React workstation that turn public sky-survey observations into case files for review.
+
+## Profiles
+
+- [Portfolio](https://greg-oyan.github.io/)
+- [GitHub](https://github.com/greg-oyan)
+- [The Good Return](https://gregoryoyan.substack.com/)
+- [LinkedIn](https://www.linkedin.com/in/gregory-oyan-27150a110/)
