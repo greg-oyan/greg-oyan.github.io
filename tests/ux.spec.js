@@ -36,7 +36,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.goto('/');
       const root = page.locator('html');
       await expect(root).toHaveAttribute('data-theme', 'dark');
-      await expect(page.getByRole('button', { name: 'Light mode' })).toHaveAttribute('aria-pressed', 'true');
+      const themeButton = page.locator('[data-theme-toggle]');
+      await expect(themeButton).toHaveAccessibleName('Light mode');
+      await expect(themeButton).not.toHaveAttribute('aria-pressed', /.+/);
       await page.emulateMedia({ colorScheme: 'light' });
       await expect(root).toHaveAttribute('data-theme', 'light');
       await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#faf8f6');
@@ -47,6 +49,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#120c0d');
       await page.reload();
       await expect(root).toHaveAttribute('data-theme', 'dark');
+      await expect(themeButton).toHaveAccessibleName('Light mode');
+      await themeButton.press('Enter');
+      await expect(root).toHaveAttribute('data-theme', 'light');
+      await expect(themeButton).toHaveAccessibleName('Dark mode');
+      await expect(themeButton).not.toHaveAttribute('aria-pressed', /.+/);
     });
 
     test('unavailable storage does not block theme or navigation', async ({ page }) => {
@@ -79,6 +86,32 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(input).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(guide);
+    });
+
+    test('keyboard wraps between search input and results and opens a same-page anchor', async ({ page }) => {
+      await page.goto('/');
+      await page.keyboard.press('Meta+k');
+      const dialog = page.getByRole('dialog', { name: 'Search' });
+      const input = dialog.getByRole('searchbox');
+      const first = dialog.getByRole('link').first();
+      const last = dialog.getByRole('link').last();
+      await expect(input).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      await expect(last).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(input).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(first).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      await expect(input).toBeFocused();
+      await input.fill('Work');
+      await page.keyboard.press('ArrowDown');
+      await expect(dialog.getByRole('link', { name: 'Work', exact: true })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL('/#work');
+      await page.keyboard.press('Tab');
+      await expect(page.locator('#work').getByRole('link', { name: 'Lunar Gateway', exact: true })).toBeFocused();
     });
 
     test('search finds guides by project name as well as question', async ({ page }) => {
@@ -136,6 +169,32 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(search).toBeFocused();
     });
 
+    test('search starts at the top after changing the query, clearing or reopening', async ({ page }) => {
+      await page.goto('/');
+      await page.keyboard.press('Control+k');
+      const dialog = page.getByRole('dialog', { name: 'Search' });
+      const input = dialog.getByRole('searchbox');
+      const results = dialog.getByRole('list');
+      const scrollToLastResult = async () => {
+        await page.keyboard.press('ArrowUp');
+        await expect(dialog.getByRole('link').last()).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(input).toBeFocused();
+        await expect.poll(() => results.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+      };
+      await scrollToLastResult();
+      await input.fill('e');
+      await expect.poll(() => results.evaluate(el => el.scrollTop)).toBe(0);
+      await scrollToLastResult();
+      await input.fill('zzzzz');
+      await dialog.getByRole('button', { name: 'Clear' }).click();
+      await expect.poll(() => results.evaluate(el => el.scrollTop)).toBe(0);
+      await scrollToLastResult();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Control+k');
+      await expect.poll(() => results.evaluate(el => el.scrollTop)).toBe(0);
+    });
+
     test('print keeps the page copy and hides interactive chrome', async ({ page }) => {
       await page.goto('/');
       await page.getByRole('button', { name: 'Search' }).click();
@@ -148,6 +207,44 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(page.locator('blockquote')).toBeVisible();
       await expect(page.locator('body')).toHaveCSS('color', 'rgb(0, 0, 0)');
       await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    });
+
+    test('homepage skip, writing, and email links have at least 44px touch targets', async ({ page }) => {
+      await page.goto('/');
+      await page.keyboard.press('Tab');
+      const skip = page.getByRole('link', { name: 'Skip to main content' });
+      await expect(skip).toBeFocused();
+      await expect(skip).toHaveCSS('outline-style', 'solid');
+      for (const link of [skip, ...await page.locator('.writing-entry h3 a, .contact-email a').all()]) {
+        const { width, height } = await link.boundingBox();
+        expect(width, await link.textContent()).toBeGreaterThanOrEqual(44);
+        expect(height, await link.textContent()).toBeGreaterThanOrEqual(44);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    });
+
+    test('dialogs maintain contrast during their entrance animation', async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+      await page.addInitScript(() => {
+        document.addEventListener('animationstart', ({ target }) => {
+          if (!target.matches('dialog.overlay')) return;
+          for (const animation of target.getAnimations()) {
+            animation.pause();
+            animation.currentTime = 50;
+          }
+        });
+      });
+      await page.goto('/');
+      for (const [key, name] of [['Control+k', 'Search'], ['?', 'Keyboard shortcuts']]) {
+        await page.keyboard.press(key);
+        const dialog = page.getByRole('dialog', { name, exact: true });
+        await expect.poll(() => dialog.evaluate(el => el.getAnimations().map(a => [a.playState, a.currentTime])))
+          .toEqual([['paused', 50]]);
+        await expect(dialog).toHaveCSS('opacity', '1');
+        const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+        expect(violations).toEqual([]);
+        await page.keyboard.press('Escape');
+      }
     });
 
     for (const colorScheme of ['light', 'dark']) {

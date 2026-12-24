@@ -67,6 +67,15 @@ button, input { font: inherit; }
 }
 .skip-link:not(:focus) { transform: translateY(calc(-100% - var(--space-3))); }
 
+@media screen {
+  .skip-link, .writing-entry h3 a, .contact-email a {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+
 .shell { max-inline-size: 90rem; margin-inline: auto; padding-inline: var(--gutter); }
 .hero {
   position: relative;
@@ -173,7 +182,7 @@ kbd { font: inherit; color: var(--muted); white-space: nowrap; }
 }
 .overlay[open] { animation: enter var(--motion); }
 .overlay::backdrop { background: #120c0db3; }
-@keyframes enter { from { opacity: 0; transform: translateY(var(--space-1)); } }
+@keyframes enter { from { transform: translateY(var(--space-1)); } }
 .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .dialog-header h2 { font-size: 1.25rem; }
 .search-label { display: block; margin-block: var(--space-2) var(--space-1); }

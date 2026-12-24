@@ -9,7 +9,6 @@
   function applyTheme() {
     const theme = ['light', 'dark'].includes(saved) ? saved : system.matches ? 'dark' : 'light';
     $('[name=theme-color]').content = theme === 'dark' ? '#120c0d' : '#faf8f6';
-    themeButton.setAttribute('aria-pressed', theme === 'dark');
     themeButton.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
     if (root.dataset.theme === theme) return;
     root.dataset.theme = theme;
@@ -80,12 +79,13 @@ ${body}</dialog>`);
     count.textContent = n + ' result' + (n === 1 ? '' : 's');
     results.hidden = !n;
     empty.hidden = !!n;
+    results.scrollTop = 0;
   }
   function openSearch() {
     if (search.open || shortcuts.open) return;
     input.value = '';
-    filter();
     search.showModal();
+    filter();
   }
   searchButton.onclick = openSearch;
   input.oninput = filter;
@@ -99,7 +99,7 @@ ${body}</dialog>`);
     const i = links.indexOf(e.target);
     if (!links.length || (e.target !== input && i < 0)) return;
     if (e.key === 'Enter' && e.target === input) links[0].click();
-    else if (e.key === 'ArrowDown') links[Math.min(i + 1, links.length - 1)].focus();
+    else if (e.key === 'ArrowDown') (links[i + 1] || input).focus();
     else if (e.key === 'ArrowUp') (i < 0 ? links.at(-1) : links[i - 1] || input).focus();
     else return;
     e.preventDefault();
