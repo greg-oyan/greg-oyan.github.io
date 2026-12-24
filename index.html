@@ -14,15 +14,18 @@
 <meta property="og:image" content="https://greg-oyan.github.io/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237a1f1f'/%3E%3Cpath d='M4 24 28 7M4 24 28 14M4 24l24-3' stroke='%23f8fafc' stroke-width='2' fill='none'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
-<style>
-body{margin:0;background:#120c0d}
-a{color:#f8fafc}a:hover{color:#f08a84}
-a:focus-visible{outline:2px solid #f08a84;outline-offset:4px}
-@media (prefers-reduced-motion: no-preference){html{scroll-behavior:smooth}}
-</style>
+<script>
+{
+  let theme;
+  try { theme = localStorage.getItem('greg-oyan-theme'); } catch {}
+  document.documentElement.dataset.theme = ['light', 'dark'].includes(theme) ? theme :
+    matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+</script>
+<style media="screen">:root{--bg:#120c0d;--ink:#faf5f3;--panel:#1e1516;--accent:#ffaaa5;--line:#523839;--control-line:#9b6c70;--muted:#c9b8b8;--gutter:clamp(16px,5vw,80px);--page-gap:clamp(48px,7vw,80px);color-scheme:dark;font-family:Geist,system-ui,sans-serif}[data-theme=light]{--bg:#faf8f6;--ink:#161112;--panel:#fff;--accent:#7a1f1f;--line:#e0d3d1;--control-line:#987475;--muted:#5d4e4e;color-scheme:light}*,*::before,*::after{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-size:1.0625rem;line-height:1.6}h1,h2,h3,p,figure,blockquote,ul{margin:0}h1,h2,h3{line-height:1.15}a{color:inherit;text-underline-offset:.23em}.skip-link:not(:focus){position:fixed;inset-block-start:-100px}.shell{max-inline-size:90rem;margin-inline:auto;padding-inline:var(--gutter)}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.875rem}.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-block-size:44px;min-inline-size:44px;padding:8px 16px;border:1px solid var(--control-line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-weight:600}.controls [data-search]{min-inline-size:8.5rem}.controls [data-theme-toggle]{min-inline-size:7rem}kbd{font:inherit;color:var(--muted);white-space:nowrap}.hero{position:relative;isolation:isolate;min-block-size:clamp(25rem,50vw,42rem);border-block-end:1px solid var(--line)}.hero canvas{position:absolute;z-index:-1;inset:0;width:100%;height:100%;pointer-events:none;mask-image:linear-gradient(transparent 24%,#000 70%)}.hero-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;padding-block-start:40px}.hero h1{font-size:clamp(2.75rem,8vw,6.5rem);line-height:1;letter-spacing:-.065em;font-weight:600}.hero-nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.hero-nav a{display:inline-flex;align-items:center;min-block-size:44px;min-inline-size:44px;padding-inline:8px;text-decoration:none;font-weight:600}.hero figure{margin-block:var(--page-gap);max-inline-size:29rem}.hero blockquote{font-size:clamp(1.25rem,2.5vw,1.75rem);line-height:1.35;letter-spacing:-.025em;text-wrap:pretty}.section{padding-block:var(--page-gap);border-block-end:1px solid var(--line)}.section-grid{display:grid;grid-template-columns:minmax(9rem,1fr) minmax(0,3fr);gap:24px 48px}.section-label{font-size:1rem;letter-spacing:.06em;font-weight:700;color:var(--accent)}.section-lead{font-size:clamp(1.75rem,4vw,3.5rem);letter-spacing:-.045em}.action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-block-size:44px;min-inline-size:44px;padding:8px 16px;border:1px solid #7a1f1f;border-radius:8px;background:#7a1f1f;color:#fff;font-weight:600;text-decoration:none}.section .action{margin-block-start:32px}@media(max-width:55rem){.hero-header{align-items:start;flex-direction:column}}@media(max-width:42rem){.hero{min-block-size:25rem}.hero-header{padding-block-start:32px}.hero-nav{gap:0}.hero figure{margin-block:32px}.section-grid{grid-template-columns:minmax(0,1fr)}}</style>
+<link rel="stylesheet" href="assets/site.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="assets/site.css"></noscript>
+<script src="assets/site.js" defer></script>
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -151,100 +154,121 @@ a:focus-visible{outline:2px solid #f08a84;outline-offset:4px}
 <meta name="author" content="Greg Oyan">
 </head>
 <body>
-<div style="background: #120c0d; color: #f8fafc; font-family: Geist, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; line-height: 1.55; overflow: hidden">
-<section id="hero" style="position: relative; min-height: 800px; box-sizing: border-box; padding: 0 max(24px, 5vw); display: flex; flex-direction: column">
-<canvas aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"></canvas>
-<header style="position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px 40px; padding: 34px 0 0">
-<h1 style="margin: 0; font-weight: 500; font-size: clamp(52px, 7.6vw, 104px); line-height: 0.95; letter-spacing: -0.05em">Greg Oyan</h1>
-<nav style="display: flex; flex-wrap: wrap; gap: 0 clamp(14px, 2.2vw, 28px); font-size: clamp(15px, 1.4vw, 17px)">
-<a href="#speaking" style="text-decoration: none; padding: 10px 0">Speaking</a>
-<a href="#writing" style="text-decoration: none; padding: 10px 0">Writing</a>
-<a href="#work" style="text-decoration: none; padding: 10px 0">Work</a>
-<a href="#about" style="text-decoration: none; padding: 10px 0">About</a>
-<a href="#contact" style="text-decoration: none; padding: 10px 0">Contact</a>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<main>
+<section id="hero" class="hero">
+<canvas aria-hidden="true"></canvas>
+<div class="shell">
+<header class="hero-header">
+<h1>Greg Oyan</h1>
+<nav class="hero-nav" aria-label="Sections">
+<a href="#speaking">Speaking</a>
+<a href="#writing">Writing</a>
+<a href="#work">Work</a>
+<a href="#about">About</a>
+<a href="#contact">Contact</a>
 </nav>
+<div class="controls">
+<button class="button" type="button" data-search aria-haspopup="dialog">Search <kbd aria-hidden="true">Ctrl+K</kbd></button>
+<button class="button" type="button" data-theme-toggle>Dark mode</button>
+</div>
 </header>
-<figure style="position: relative; margin: clamp(56px, 7vw, 96px) 0 0; max-width: 500px">
-<blockquote style="margin: 0; font-size: clamp(22px, 2.2vw, 28px); line-height: 1.28; letter-spacing: -0.02em">“Together, in fellowship, we can light up a darkened society.”</blockquote>
+<figure id="main-content" tabindex="-1">
+<blockquote>“Together, in fellowship, we can light up a darkened society.”</blockquote>
 </figure>
-</section>
-<section id="speaking" style="background: #7a1f1f; padding: clamp(72px, 9vw, 128px) max(24px, 5vw); display: flex; flex-wrap: wrap; gap: 28px 6vw">
-<h2 style="margin: 0; flex: 1 1 200px; font-weight: 500; font-size: 17px">Speaking</h2>
-<div style="flex: 3 1 480px; min-width: 0">
-<p style="margin: 0; max-width: 780px; font-size: clamp(26px, 3vw, 38px); line-height: 1.22; letter-spacing: -0.025em">Open to speaking.</p>
-<div style="margin-top: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px">
-<a href="#contact" style="padding: 14px 24px; background: #f8fafc; color: #120c0d; text-decoration: none; font-weight: 500; font-size: 16px; border-radius: 4px">Get in touch</a>
-</div>
 </div>
 </section>
-<section id="writing" style="border-top: 1px solid #3a2a2c; padding: clamp(72px, 9vw, 128px) max(24px, 5vw); display: flex; flex-wrap: wrap; gap: 28px 6vw">
-<h2 style="margin: 0; flex: 1 1 200px; font-weight: 500; font-size: 17px; color: #e5706b">Writing</h2>
-<div style="flex: 3 1 480px; min-width: 0">
-<div style="display: flex; flex-wrap: wrap; gap: 6px 40px; padding: 0 0 30px">
-<h3 style="margin: 0; flex: 1 1 260px; font-weight: 400; font-size: 28px; line-height: 1.2; letter-spacing: -0.025em"><a href="https://gregoryoyan.substack.com/p/the-middle-must-get-louder" style="text-decoration: none">The Middle Must Get Louder</a></h3>
-<p style="margin: 0; flex: 1 1 300px; color: #b9aeb0">I set out to write about Christian unity this year. Here’s what stopped me, and why I’m doubling down in 2027.</p>
+<section id="speaking" class="section">
+<div class="shell section-grid">
+<h2 class="section-label">Speaking</h2>
+<div>
+<p class="section-lead">Open to speaking.</p>
+<a href="#contact" class="action">Get in touch</a>
 </div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px 40px; padding: 30px 0 30px; border-top: 1px solid #3a2a2c">
-<h3 style="margin: 0; flex: 1 1 260px; font-weight: 400; font-size: 28px; line-height: 1.2; letter-spacing: -0.025em"><a href="https://gregoryoyan.substack.com/p/ai-truth-and-the-christian-imagination" style="text-decoration: none">AI, Truth, and the Christian Imagination</a></h3>
-<p style="margin: 0; flex: 1 1 300px; color: #b9aeb0">On trust, creativity, and the temptation to let machines do human work.</p>
-</div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px 40px; padding: 30px 0 0; border-top: 1px solid #3a2a2c">
-<h3 style="margin: 0; flex: 1 1 260px; font-weight: 400; font-size: 28px; line-height: 1.2; letter-spacing: -0.025em"><a href="https://gregoryoyan.substack.com/p/are-we-bad-samaritans" style="text-decoration: none">Are We Bad Samaritans?</a></h3>
-<p style="margin: 0; flex: 1 1 300px; color: #b9aeb0">On responsibility, spectatorship, and sacrificial love.</p>
-</div>
-<a href="https://gregoryoyan.substack.com" style="display: inline-block; margin-top: 44px; padding: 14px 24px; background: #7a1f1f; color: #f8fafc; text-decoration: none; font-weight: 500; font-size: 16px; border-radius: 4px">Read The Good Return</a>
 </div>
 </section>
-<section id="work" style="border-top: 1px solid #3a2a2c; padding: clamp(72px, 9vw, 128px) max(24px, 5vw)">
-<h2 style="margin: 0 0 36px; font-weight: 500; font-size: 17px; color: #e5706b">Work</h2>
-<div style="display: flex; flex-wrap: wrap; gap: 56px 40px">
-<div style="flex: 1 1 340px; min-width: 0">
-<a href="https://greg-oyan.github.io/lunar-gateway/" style="display: block; text-decoration: none"><img loading="lazy" src="img/gateway.jpg" alt="The Gateway space station in orbit, with flight readouts, in the Lunar Gateway simulation" style="display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 4px"></a>
-<h3 style="margin: 22px 0 0; font-weight: 400; font-size: 28px; line-height: 1.2; letter-spacing: -0.025em"><a href="https://greg-oyan.github.io/lunar-gateway/" style="text-decoration: none">Lunar Gateway</a></h3>
-<p style="margin: 8px 0 0; max-width: 480px; color: #b9aeb0">A 3D simulation of NASA’s planned Gateway station, built from public material, with linked cost, schedule and risk explorers.</p>
+<section id="writing" class="section">
+<div class="shell section-grid">
+<h2 class="section-label">Writing</h2>
+<div>
+<div class="writing-entry">
+<h3><a href="https://gregoryoyan.substack.com/p/the-middle-must-get-louder">The Middle Must Get Louder</a></h3>
+<p>I set out to write about Christian unity this year. Here’s what stopped me, and why I’m doubling down in 2027.</p>
 </div>
-<div style="flex: 1 1 340px; min-width: 0">
-<a href="https://greg-oyan.github.io/Assumptions_Essay/" style="display: block; text-decoration: none"><img loading="lazy" src="img/essay.jpg" alt="Opening screen of the interactive essay: the words What Do You See? over a cave painting" style="display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 4px"></a>
-<h3 style="margin: 22px 0 0; font-weight: 400; font-size: 28px; line-height: 1.2; letter-spacing: -0.025em"><a href="https://greg-oyan.github.io/Assumptions_Essay/" style="text-decoration: none">An Interactive Essay About Assumptions</a></h3>
-<p style="margin: 8px 0 0; max-width: 480px; color: #b9aeb0">Five historical frames that show how easily memory, media, and culture shape how we view reality.</p>
+<div class="writing-entry">
+<h3><a href="https://gregoryoyan.substack.com/p/ai-truth-and-the-christian-imagination">AI, Truth, and the Christian Imagination</a></h3>
+<p>On trust, creativity, and the temptation to let machines do human work.</p>
 </div>
+<div class="writing-entry">
+<h3><a href="https://gregoryoyan.substack.com/p/are-we-bad-samaritans">Are We Bad Samaritans?</a></h3>
+<p>On responsibility, spectatorship, and sacrificial love.</p>
 </div>
-<h3 style="margin-top:48px">Explore projects by question</h3><ul style="color:#f5c4ac"><li style="margin:16px 0"><a href="https://greg-oyan.github.io/projects/tech-fluency/">How can a nontechnical team evaluate an AI product?</a> · Technical Fluency for Non-Engineers</li>
-<li style="margin:16px 0"><a href="https://greg-oyan.github.io/projects/the-pauline-witness/">How do we know what Paul taught?</a> · The Pauline Witness</li>
-<li style="margin:16px 0"><a href="https://greg-oyan.github.io/projects/prophetic_timeline/">What does a biblical timeline assume?</a> · The Prophetic Timeline</li>
-<li style="margin:16px 0"><a href="https://greg-oyan.github.io/projects/project-echoes/">When do two biblical passages echo each other?</a> · Project Echoes</li>
-<li style="margin:16px 0"><a href="https://greg-oyan.github.io/projects/Assumptions_Essay/">Where did your mental picture of the past come from?</a> · What Do You See?</li>
-<li style="margin:16px 0"><a href="https://greg-oyan.github.io/projects/decision-engine/">How often are your 80% forecasts right?</a> · Decision Friction Engine</li>
-<li style="margin:16px 0"><a href="https://greg-oyan.github.io/projects/lunar-gateway/">How do cost and schedule fit together in a lunar program?</a> · Lunar Gateway Application Ecosystem</li>
-<li style="margin:16px 0"><a href="https://greg-oyan.github.io/projects/argus/">What makes an unusual light curve worth investigating?</a> · Argus</li></ul>
-</section>
-<section id="about" style="border-top: 1px solid #3a2a2c; padding: clamp(72px, 9vw, 128px) max(24px, 5vw); display: flex; flex-wrap: wrap; gap: 28px 6vw">
-<h2 style="margin: 0; flex: 1 1 200px; font-weight: 500; font-size: 17px; color: #e5706b">About</h2>
-<div style="flex: 3 1 480px; min-width: 0; display: flex; flex-wrap: wrap; gap: 36px 48px; align-items: flex-start">
-<div style="flex: 1 1 300px; min-width: 0; font-size: 26px; line-height: 1.38; letter-spacing: -0.015em">
-<p style="margin: 0">I’m an AI and analytics consultant in San Diego, where I lead a team and train people to put AI to work. Outside of work, I’m a husband, father, and dedicated Christian.</p>
+<a href="https://gregoryoyan.substack.com" class="action">Read The Good Return</a>
 </div>
-<img loading="lazy" src="img/portrait.jpg" alt="Greg Oyan, smiling, in a gray sweater" style="flex: 1 1 260px; max-width: 360px; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px">
 </div>
 </section>
-<footer id="contact" style="background: #f8fafc; color: #120c0d; padding: clamp(72px, 9vw, 120px) max(24px, 5vw) 36px">
-<p style="margin: 0; font-size: clamp(25px, 5.2vw, 68px); line-height: 1.05; letter-spacing: -0.04em; color: #7a1f1f"><a href="mailto:gregory.oyan@gmail.com" style="color: #7a1f1f; text-decoration: none">gregory.oyan@gmail.com</a></p>
-<div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 0 32px; font-size: 18px; font-weight: 500">
-<a href="https://www.linkedin.com/in/gregory-oyan-27150a110/" rel="me" style="color: #120c0d; padding: 10px 0; text-underline-offset: 5px">LinkedIn</a>
-<a href="https://github.com/greg-oyan" rel="me" style="color: #120c0d; padding: 10px 0; text-underline-offset: 5px">GitHub</a>
-<a href="https://gregoryoyan.substack.com" rel="me" style="color: #120c0d; padding: 10px 0; text-underline-offset: 5px">Substack</a>
+<section id="work" class="section">
+<div class="shell">
+<h2 class="section-label">Work</h2>
+<div class="cards feature-grid">
+<article class="feature">
+<img loading="lazy" src="img/gateway.jpg" alt="The Gateway space station in orbit, with flight readouts, in the Lunar Gateway simulation">
+<h3><a href="https://greg-oyan.github.io/lunar-gateway/">Lunar Gateway</a></h3>
+<p>A 3D simulation of NASA’s planned Gateway station, built from public material, with linked cost, schedule and risk explorers.</p>
+</article>
+<article class="feature">
+<img loading="lazy" src="img/essay.jpg" alt="Opening screen of the interactive essay: the words What Do You See? over a cave painting">
+<h3><a href="https://greg-oyan.github.io/Assumptions_Essay/">An Interactive Essay About Assumptions</a></h3>
+<p>Five historical frames that show how easily memory, media, and culture shape how we view reality.</p>
+</article>
 </div>
-<div style="margin-top: clamp(72px, 9vw, 120px); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; color: #5e5355; font-size: 15px"><span>Greg Oyan</span><span>San Diego, California</span></div>
+<h3 class="questions-title">Explore projects by question</h3>
+<ul class="cards questions" role="list">
+<li class="question"><a href="https://greg-oyan.github.io/projects/tech-fluency/">How can a nontechnical team evaluate an AI product?</a> · Technical Fluency for Non-Engineers</li>
+<li class="question"><a href="https://greg-oyan.github.io/projects/the-pauline-witness/">How do we know what Paul taught?</a> · The Pauline Witness</li>
+<li class="question"><a href="https://greg-oyan.github.io/projects/prophetic_timeline/">What does a biblical timeline assume?</a> · The Prophetic Timeline</li>
+<li class="question"><a href="https://greg-oyan.github.io/projects/project-echoes/">When do two biblical passages echo each other?</a> · Project Echoes</li>
+<li class="question"><a href="https://greg-oyan.github.io/projects/Assumptions_Essay/">Where did your mental picture of the past come from?</a> · What Do You See?</li>
+<li class="question"><a href="https://greg-oyan.github.io/projects/decision-engine/">How often are your 80% forecasts right?</a> · Decision Friction Engine</li>
+<li class="question"><a href="https://greg-oyan.github.io/projects/lunar-gateway/">How do cost and schedule fit together in a lunar program?</a> · Lunar Gateway Application Ecosystem</li>
+<li class="question"><a href="https://greg-oyan.github.io/projects/argus/">What makes an unusual light curve worth investigating?</a> · Argus</li>
+</ul>
+</div>
+</section>
+<section id="about" class="section">
+<div class="shell section-grid">
+<h2 class="section-label">About</h2>
+<div class="about-content">
+<p>I’m an AI and analytics consultant in San Diego, where I lead a team and train people to put AI to work. Outside of work, I’m a husband, father, and dedicated Christian.</p>
+<img loading="lazy" src="img/portrait.jpg" alt="Greg Oyan, smiling, in a gray sweater">
+</div>
+</div>
+</section>
+</main>
+<footer id="contact" class="contact">
+<div class="shell">
+<p class="contact-email"><a href="mailto:gregory.oyan@gmail.com">gregory.oyan@gmail.com</a></p>
+<div class="footer-links">
+<a href="https://www.linkedin.com/in/gregory-oyan-27150a110/" rel="me">LinkedIn</a>
+<a href="https://github.com/greg-oyan" rel="me">GitHub</a>
+<a href="https://gregoryoyan.substack.com" rel="me">Substack</a>
+</div>
+<div class="signature"><span>Greg Oyan</span><span>San Diego, California</span></div>
+</div>
 </footer>
-</div>
 <script>
 {
 // Background lines. Drawn by the graphics chip when there is one; otherwise drawn a few lines at a time so the page never stalls.
 const el = document.getElementById('hero'), mq = matchMedia('(prefers-reduced-motion: reduce)');
 let cv = el.querySelector('canvas');
-const N = 130, K = 4, BG = [18, 12, 13];
-const TONES = [[122, 31, 31, .75], [176, 48, 46, .5], [214, 82, 76, .42], [248, 250, 252, .16]];
-const tone = (i) => TONES[i % 7 === 0 ? 3 : i % 3];
+const N = 130, K = 4;
+const palettes = {
+  dark: { bg: [18, 12, 13], tones: [[122, 31, 31, .75], [176, 48, 46, .5], [214, 82, 76, .42], [248, 250, 252, .16]], highlight: [248, 250, 252, 1] },
+  light: { bg: [250, 248, 246], tones: [[122, 31, 31, .58], [122, 31, 31, .36], [122, 31, 31, .22], [122, 31, 31, .14]], highlight: [122, 31, 31, 1] },
+};
+let palette = palettes[document.documentElement.dataset.theme] || palettes.dark;
+const rgba = ([r, g, b, a]) => `rgba(${r}, ${g}, ${b}, ${a})`;
+const tone = (i) => palette.tones[i % 7 === 0 ? 3 : i % 3];
 
 // The lines: a resting height, and four slow waves each (frequency, phase, speed, size).
 let seed = 11;
@@ -299,14 +323,21 @@ const gpuView = () => {
   gl.enableVertexAttribArray(A('a')); gl.vertexAttribPointer(A('a'), 2, gl.FLOAT, false, 0, 0);
   // Each line is stored twice: once red, once white.
   const F = 21, data = new Float32Array(N * 2 * F);
-  lines.forEach((l, i) => [tone(i), [248, 250, 252, 1]].forEach((c, v) => data.set([l.z, ...[0, 1, 2, 3].flatMap((n) => l.w.map((q) => q[n])), c[0] / 255, c[1] / 255, c[2] / 255, c[3]], (i + v * N) * F)));
-  const inst = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, inst); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  const inst = gl.createBuffer();
+  const recolor = () => {
+    lines.forEach((l, i) => [tone(i), palette.highlight].forEach((c, v) => data.set([l.z, ...[0, 1, 2, 3].flatMap((n) => l.w.map((q) => q[n])), c[0] / 255, c[1] / 255, c[2] / 255, c[3]], (i + v * N) * F)));
+    gl.bindBuffer(gl.ARRAY_BUFFER, inst); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    const [r, g, b] = palette.bg;
+    gl.clearColor(r / 255, g / 255, b / 255, 1);
+  };
+  recolor();
   const from = (i) => [['z', 1, 0], ['f', 4, 1], ['p', 4, 5], ['s', 4, 9], ['m', 4, 13], ['c', 4, 17]].forEach(([n, k, o]) => { const q = A(n); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, k, gl.FLOAT, false, F * 4, (i * F + o) * 4); gl.vertexAttribDivisor(q, 1); });
   const u = Object.fromEntries(['R', 'P', 't', 'pull', 'sp', 'w', 'end', 'dot_', 'fade'].map((n) => [n, U(n)]));
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(BG[0] / 255, BG[1] / 255, BG[2] / 255, 1);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   let D = 1, most = weak ? 1 : 2;
   return {
     name: 'gpu', gap: weak ? 30 : 0,
+    recolor,
     ease() { most = 1; this.gap = 30; size(); },
     size() { D = Math.min(devicePixelRatio || 1, most); cv.width = Math.round(W * D); cv.height = Math.round(H * D); gl.viewport(0, 0, cv.width, cv.height); },
     draw() {
@@ -322,7 +353,7 @@ const gpuView = () => {
 };
 
 const cpuView = () => {
-  const cx = cv.getContext('2d', { alpha: false }), M = 48, P = M + 1, bg = `rgb(${BG})`;
+  const cx = cv.getContext('2d', { alpha: false }), M = 48, P = M + 1;
   const mk = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d', { alpha: false, willReadFrequently: true }), near: new Float32Array(P), t: 0, y: .5 }; };
   let done = mk(), next = mk(), n = N, i = 0, busy = false, spent = 0, passes = 0, best = 1e9, cap = 1.25, D = 1;
   const ys = new Float32Array(P), sn = new Float32Array(N * K * P), cs = new Float32Array(N * K * P);
@@ -335,11 +366,11 @@ const cpuView = () => {
   const begin = () => {
     busy = true; i = 0; spent = 0; next.t = st.t; next.y = st.y;
     for (let j = 0; j < P; j++) { const u = j / M, q = (u - st.x) / .13; next.near[j] = st.pull < .002 ? 0 : Math.exp(-q * q) * st.pull * .5 * Math.min(1, u * 2); }
-    next.x.fillStyle = bg; next.x.fillRect(0, 0, W, H);
+    next.x.fillStyle = `rgb(${palette.bg})`; next.x.fillRect(0, 0, W, H);
   };
   const work = (ms) => {
     const s = performance.now(), dx = W / M, x = next.x; let k = 0;
-    while (i < n && (k < 4 || performance.now() - s < ms)) { shape(i, next); const c = tone(i); x.strokeStyle = `rgba(${c})`; x.beginPath(); x.moveTo(0, ys[0]); for (let j = 1; j < P; j++) x.lineTo(j * dx, ys[j]); x.stroke(); i++; k++; }
+    while (i < n && (k < 4 || performance.now() - s < ms)) { shape(i, next); x.strokeStyle = rgba(tone(i)); x.beginPath(); x.moveTo(0, ys[0]); for (let j = 1; j < P; j++) x.lineTo(j * dx, ys[j]); x.stroke(); i++; k++; }
     spent += performance.now() - s;
     if (i >= n) {
       [done, next] = [next, done]; busy = false; best = Math.min(best, spent / n);
@@ -358,7 +389,7 @@ const cpuView = () => {
       cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(done.c, 0, 0); cx.setTransform(D, 0, 0, D, 0, 0);
       const r = reveal(), a = fade(), dx = W / M; if (r < .004 || !a) return;
       shape(st.pick, done); const end = r * M, full = Math.floor(end);
-      cx.globalAlpha = a; cx.strokeStyle = cx.fillStyle = '#f8fafc'; cx.lineWidth = 2; cx.lineJoin = 'round';
+      cx.globalAlpha = a; cx.strokeStyle = cx.fillStyle = rgba(palette.highlight); cx.lineWidth = 2; cx.lineJoin = 'round';
       cx.beginPath(); cx.moveTo(0, ys[0]); for (let j = 1; j <= full; j++) cx.lineTo(j * dx, ys[j]);
       if (full < M) { const x = end * dx, y = ys[full] + (ys[full + 1] - ys[full]) * (end - full); cx.lineTo(x, y); cx.stroke(); cx.beginPath(); cx.arc(x, y, 3.5, 0, 6.283); cx.fill(); } else cx.stroke();
       cx.globalAlpha = 1;
@@ -383,6 +414,11 @@ const size = () => { W = el.clientWidth; H = el.clientHeight; view.size(); view.
 const use = (v) => { view = v; el.dataset.renderer = v.name; };
 const swap = () => { const c = cv.cloneNode(false); cv.replaceWith(c); cv = c; use(cpuView()); if (W) { size(); go(); } };
 
+document.addEventListener('themechange', ({ detail }) => {
+  palette = palettes[detail];
+  if (W) { view.recolor?.(); size(); }
+});
+requestAnimationFrame(() => requestAnimationFrame(() => {
 const g = gpuView();
 if (g) { use(g); cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); swap(); }, { once: true }); } else swap();
 el.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const r = el.getBoundingClientRect(); st.ax = (e.clientX - r.left) / r.width; st.ay = (e.clientY - r.top) / r.height; st.want = 1; }, { passive: true });
@@ -391,6 +427,7 @@ new ResizeObserver(() => { size(); go(); }).observe(el);
 new IntersectionObserver((en) => { vis = en[en.length - 1].isIntersecting; go(); }).observe(el);
 mq.addEventListener('change', go);
 document.addEventListener('visibilitychange', go);
+}));
 }
 </script>
 </body>

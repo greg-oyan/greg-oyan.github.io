@@ -1,0 +1,269 @@
+const AxeBuilder = require('@axe-core/playwright').default;
+const { expect, test } = require('@playwright/test');
+
+const guide = '/projects/tech-fluency/';
+const guides = [guide, ...['Assumptions_Essay', 'argus', 'decision-engine', 'lunar-gateway',
+  'project-echoes', 'prophetic_timeline', 'the-pauline-witness'].map(slug => '/projects/' + slug + '/')];
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test.describe(`${viewport.width}px UX`, () => {
+    test.use({ viewport, isMobile: viewport.width === 390, hasTouch: viewport.width === 390, reducedMotion: 'reduce' });
+
+    test('keyboard skips to main; header targets, hero and card grids fit the viewport', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+      await expect(page.getByRole('navigation')).toBeInViewport();
+      await expect(page.locator('blockquote')).toBeInViewport();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('main #main-content')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Get in touch' })).toBeFocused();
+      for (const grid of ['.feature-grid', '.questions']) {
+        const columns = await page.locator(grid).evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+        expect(columns).toBe(viewport.width === 390 ? 1 : 2);
+      }
+      for (const target of await page.locator('nav a, .controls button').all()) {
+        const { width, height } = await target.boundingBox();
+        expect(width).toBeGreaterThanOrEqual(44);
+        expect(height).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    test('theme follows the system, persists across routes, and updates browser chrome', async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.goto('/');
+      const root = page.locator('html');
+      await expect(root).toHaveAttribute('data-theme', 'dark');
+      const themeButton = page.locator('[data-theme-toggle]');
+      await expect(themeButton).toHaveAccessibleName('Light mode');
+      await expect(themeButton).not.toHaveAttribute('aria-pressed', /.+/);
+      await page.emulateMedia({ colorScheme: 'light' });
+      await expect(root).toHaveAttribute('data-theme', 'light');
+      await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#faf8f6');
+      await page.getByRole('button', { name: 'Dark mode' }).click();
+      await expect(root).toHaveAttribute('data-theme', 'dark');
+      await page.goto(guide);
+      await expect(root).toHaveAttribute('data-theme', 'dark');
+      await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#120c0d');
+      await page.reload();
+      await expect(root).toHaveAttribute('data-theme', 'dark');
+      await expect(themeButton).toHaveAccessibleName('Light mode');
+      await themeButton.press('Enter');
+      await expect(root).toHaveAttribute('data-theme', 'light');
+      await expect(themeButton).toHaveAccessibleName('Dark mode');
+      await expect(themeButton).not.toHaveAttribute('aria-pressed', /.+/);
+    });
+
+    test('unavailable storage does not block theme or navigation', async ({ page }) => {
+      await page.addInitScript(() => {
+        for (const method of ['getItem', 'setItem']) {
+          Storage.prototype[method] = () => { throw new DOMException('Storage disabled', 'SecurityError'); };
+        }
+      });
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.goto(guide);
+      await page.getByRole('button', { name: 'Dark mode' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await page.getByRole('link', { name: 'Greg Oyan / Projects' }).click();
+      await expect(page).toHaveURL('/#work');
+    });
+
+    test('search opens by keyboard, filters, announces counts, and opens local guides', async ({ page }) => {
+      await page.goto('/');
+      await page.keyboard.press('Control+k');
+      const dialog = page.getByRole('dialog', { name: 'Search' });
+      const input = dialog.getByRole('searchbox');
+      await expect(input).toBeFocused();
+      await expect(dialog.locator('[aria-live]')).toHaveText('18 results');
+      await input.fill('nontech tm');
+      const result = dialog.getByRole('link', { name: 'How can a nontechnical team evaluate an AI product?' });
+      await expect(result).toHaveAttribute('href', guide);
+      await page.keyboard.press('ArrowDown');
+      await expect(result).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      await expect(input).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(guide);
+    });
+
+    test('keyboard wraps between search input and results and opens a same-page anchor', async ({ page }) => {
+      await page.goto('/');
+      await page.keyboard.press('Meta+k');
+      const dialog = page.getByRole('dialog', { name: 'Search' });
+      const input = dialog.getByRole('searchbox');
+      const first = dialog.getByRole('link').first();
+      const last = dialog.getByRole('link').last();
+      await expect(input).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      await expect(last).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(input).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(first).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      await expect(input).toBeFocused();
+      await input.fill('Work');
+      await page.keyboard.press('ArrowDown');
+      await expect(dialog.getByRole('link', { name: 'Work', exact: true })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL('/#work');
+      await page.keyboard.press('Tab');
+      await expect(page.locator('#work').getByRole('link', { name: 'Lunar Gateway', exact: true })).toBeFocused();
+    });
+
+    test('search finds guides by project name as well as question', async ({ page }) => {
+      await page.goto(guide);
+      await page.getByRole('button', { name: 'Search' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Search' });
+      const input = dialog.getByRole('searchbox');
+      for (const [name, question, href] of [
+        ['Argus', 'What makes an unusual light curve worth investigating?', '/projects/argus/'],
+        ['Project Echoes', 'When do two biblical passages echo each other?', '/projects/project-echoes/'],
+      ]) {
+        await input.fill(name);
+        const link = dialog.getByRole('link', { name: question, exact: true });
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute('href', href);
+      }
+      await input.fill('Echoes');
+      await expect(dialog.getByRole('link').first()).toHaveText('When do two biblical passages echo each other?');
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/projects/project-echoes/');
+    });
+
+    test('clicking blank result-list padding leaves search open', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Search' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Search' });
+      await dialog.getByRole('list').click({ position: { x: 2, y: 2 } });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole('link', { name: 'Work', exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL('/#work');
+    });
+
+    test('search recovers from no results and restores focus; shortcuts ignore typing', async ({ page }) => {
+      await page.goto(guide);
+      const search = page.getByRole('button', { name: 'Search' });
+      await search.focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog', { name: 'Search' });
+      const input = dialog.getByRole('searchbox');
+      await input.fill('zzzzzzz');
+      await expect(dialog.getByText('No matching items')).toBeVisible();
+      await expect(dialog.locator('[aria-live]')).toHaveText('0 results');
+      await dialog.getByRole('button', { name: 'Clear' }).click();
+      await expect(input).toBeFocused();
+      await expect(dialog.locator('[aria-live]')).toHaveText('18 results');
+      await page.keyboard.press('?');
+      await expect(input).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(dialog).not.toBeVisible();
+      await expect(search).toBeFocused();
+      await page.keyboard.press('?');
+      await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(search).toBeFocused();
+    });
+
+    test('search starts at the top after changing the query, clearing or reopening', async ({ page }) => {
+      await page.goto('/');
+      await page.keyboard.press('Control+k');
+      const dialog = page.getByRole('dialog', { name: 'Search' });
+      const input = dialog.getByRole('searchbox');
+      const results = dialog.getByRole('list');
+      const scrollToLastResult = async () => {
+        await page.keyboard.press('ArrowUp');
+        await expect(dialog.getByRole('link').last()).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(input).toBeFocused();
+        await expect.poll(() => results.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+      };
+      await scrollToLastResult();
+      await input.fill('e');
+      await expect.poll(() => results.evaluate(el => el.scrollTop)).toBe(0);
+      await scrollToLastResult();
+      await input.fill('zzzzz');
+      await dialog.getByRole('button', { name: 'Clear' }).click();
+      await expect.poll(() => results.evaluate(el => el.scrollTop)).toBe(0);
+      await scrollToLastResult();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Control+k');
+      await expect.poll(() => results.evaluate(el => el.scrollTop)).toBe(0);
+    });
+
+    test('print keeps the page copy and hides interactive chrome', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Search' }).click();
+      await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+      await expect(page.locator('dialog[open]')).toBeHidden();
+      await expect(page.locator('canvas, nav, .controls, .skip-link')).toHaveCount(4);
+      for (const chrome of await page.locator('canvas, nav, .controls, .skip-link').all()) {
+        await expect(chrome).toBeHidden();
+      }
+      await expect(page.locator('blockquote')).toBeVisible();
+      await expect(page.locator('body')).toHaveCSS('color', 'rgb(0, 0, 0)');
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    });
+
+    test('homepage skip, writing, and email links have at least 44px touch targets', async ({ page }) => {
+      await page.goto('/');
+      await page.keyboard.press('Tab');
+      const skip = page.getByRole('link', { name: 'Skip to main content' });
+      await expect(skip).toBeFocused();
+      await expect(skip).toHaveCSS('outline-style', 'solid');
+      for (const link of [skip, ...await page.locator('.writing-entry h3 a, .contact-email a').all()]) {
+        const { width, height } = await link.boundingBox();
+        expect(width, await link.textContent()).toBeGreaterThanOrEqual(44);
+        expect(height, await link.textContent()).toBeGreaterThanOrEqual(44);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    });
+
+    test('dialogs maintain contrast during their entrance animation', async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+      await page.addInitScript(() => {
+        document.addEventListener('animationstart', ({ target }) => {
+          if (!target.matches('dialog.overlay')) return;
+          for (const animation of target.getAnimations()) {
+            animation.pause();
+            animation.currentTime = 50;
+          }
+        });
+      });
+      await page.goto('/');
+      for (const [key, name] of [['Control+k', 'Search'], ['?', 'Keyboard shortcuts']]) {
+        await page.keyboard.press(key);
+        const dialog = page.getByRole('dialog', { name, exact: true });
+        await expect.poll(() => dialog.evaluate(el => el.getAnimations().map(a => [a.playState, a.currentTime])))
+          .toEqual([['paused', 50]]);
+        await expect(dialog).toHaveCSS('opacity', '1');
+        const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+        expect(violations).toEqual([]);
+        await page.keyboard.press('Escape');
+      }
+    });
+
+    for (const colorScheme of ['light', 'dark']) {
+      test(`${colorScheme} pages and dialogs have no blocking axe violations`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme });
+        const check = async () => {
+          const { violations } = await new AxeBuilder({ page }).analyze();
+          expect(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact))).toEqual([]);
+        };
+        for (const path of ['/', ...guides]) {
+          await page.goto(path);
+          await check();
+        }
+        await page.getByRole('button', { name: 'Search' }).click();
+        await check();
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('?');
+        await check();
+      });
+    }
+  });
+}

@@ -2,7 +2,19 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Pauline Witness | Greg Oyan</title>
-<style>body{background:#120c0d;color:#f5efeb;font:1.16rem/1.65 system-ui;margin:8vh auto;padding:0 6%;max-width:42rem}a{color:#ffc693;text-underline-offset:4px}h1{font:normal clamp(2rem,5vw,3.6rem)/1.1 Georgia}h2{font-size:1rem;color:#edb4a3;margin-top:3rem}footer{border-top:1px solid #624144;margin-top:3rem;padding-top:1rem}</style>
+<meta name="theme-color" content="#120c0d">
+<script>
+{
+  let theme;
+  try { theme = localStorage.getItem('greg-oyan-theme'); } catch {}
+  document.documentElement.dataset.theme = ['light', 'dark'].includes(theme) ? theme :
+    matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+</script>
+<style media="screen">:root{--bg:#120c0d;--ink:#faf5f3;--panel:#1e1516;--accent:#ffaaa5;--line:#523839;--control-line:#9b6c70;--muted:#c9b8b8;--gutter:clamp(16px,5vw,80px);--page-gap:clamp(48px,7vw,80px);color-scheme:dark;font-family:Geist,system-ui,sans-serif}[data-theme=light]{--bg:#faf8f6;--ink:#161112;--panel:#fff;--accent:#7a1f1f;--line:#e0d3d1;--control-line:#987475;--muted:#5d4e4e;color-scheme:light}*,*::before,*::after{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-size:1.0625rem;line-height:1.6}h1,h2,h3,p,figure,blockquote,ul{margin:0}h1,h2,h3{line-height:1.15}a{color:inherit;text-underline-offset:.23em}.skip-link:not(:focus){position:fixed;inset-block-start:-100px}.shell{max-inline-size:90rem;margin-inline:auto;padding-inline:var(--gutter)}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.875rem}.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-block-size:44px;min-inline-size:44px;padding:8px 16px;border:1px solid var(--control-line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-weight:600}.controls [data-search]{min-inline-size:8.5rem}.controls [data-theme-toggle]{min-inline-size:7rem}kbd{font:inherit;color:var(--muted);white-space:nowrap}.guide-header{border-block-end:1px solid var(--line)}.guide-header .shell{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:8px 24px;padding-block:8px}.back-link{display:inline-flex;align-items:center;min-block-size:44px;min-inline-size:44px;padding-inline:8px;text-decoration:none;font-weight:600}.guide{max-inline-size:49rem;margin-inline:auto;padding:var(--page-gap) var(--gutter)}.guide h2{font-size:1rem;color:var(--accent);margin-block-end:16px}.guide h1{font-size:clamp(1.75rem,4vw,3.5rem);letter-spacing:-.045em;text-wrap:balance}.guide p{margin-block-start:16px}.guide footer{border-block-start:1px solid var(--line);margin-block-start:32px;padding-block-start:24px;color:var(--muted)}.guide footer a{display:inline-flex;align-items:center;min-block-size:44px;padding:8px;color:var(--accent);font-weight:600}</style>
+<link rel="stylesheet" href="/assets/site.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="/assets/site.css"></noscript>
+<script src="/assets/site.js" defer></script>
 <link rel="canonical" href="https://greg-oyan.github.io/projects/the-pauline-witness/">
 <meta name="author" content="Greg Oyan">
 <meta name="description" content="Greg Oyan examines the textual evidence behind a reconstruction of the apostle Paul’s teaching.">
@@ -14,5 +26,17 @@
 <meta name="twitter:title" content="The Pauline Witness">
 <meta name="twitter:description" content="Greg Oyan examines the textual evidence behind a reconstruction of the apostle Paul’s teaching.">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CreativeWork","name":"The Pauline Witness","description":"Greg Oyan examines the textual evidence behind a reconstruction of the apostle Paul’s teaching.","isBasedOn":"https://github.com/greg-oyan/the-pauline-witness","creator":{"@type":"Person","@id":"https://greg-oyan.github.io/#person","name":"Greg Oyan","url":"https://greg-oyan.github.io/"},"url":"https://greg-oyan.github.io/projects/the-pauline-witness/"}</script>
-</head><body><main><a href="/#work">Greg Oyan / Projects</a><h2>The Pauline Witness</h2><h1>How do we know what Paul taught?</h1><p>Greg Oyan examines the textual evidence behind a reconstruction of the apostle Paul’s teaching.</p><p>Start with one teaching and compare the passages used to support it. Ask where the text ends and the editor’s interpretation begins.</p>
+</head><body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="guide-header">
+<div class="shell">
+<a href="/#work" class="back-link">Greg Oyan / Projects</a>
+<div class="controls">
+<button class="button" type="button" data-search aria-haspopup="dialog">Search <kbd aria-hidden="true">Ctrl+K</kbd></button>
+<button class="button" type="button" data-theme-toggle>Dark mode</button>
+</div>
+</div>
+</header>
+<main id="main-content" class="guide" tabindex="-1">
+<h2>The Pauline Witness</h2><h1>How do we know what Paul taught?</h1><p>Greg Oyan examines the textual evidence behind a reconstruction of the apostle Paul’s teaching.</p><p>Start with one teaching and compare the passages used to support it. Ask where the text ends and the editor’s interpretation begins.</p>
 <footer><a href="https://github.com/greg-oyan/the-pauline-witness">Read the source and documentation</a></footer></main></body></html>
