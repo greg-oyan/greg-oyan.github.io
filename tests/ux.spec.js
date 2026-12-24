@@ -11,13 +11,15 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     test('keyboard skips to main; header targets, hero and card grids fit the viewport', async ({ page }) => {
       await page.goto('/');
-      await page.keyboard.press('Tab');
-      await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
-      await page.keyboard.press('Enter');
-      await expect(page.getByRole('main')).toBeFocused();
       await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
       await expect(page.getByRole('navigation')).toBeInViewport();
       await expect(page.locator('blockquote')).toBeInViewport();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('main #main-content')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Get in touch' })).toBeFocused();
       for (const grid of ['.feature-grid', '.questions']) {
         const columns = await page.locator(grid).evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
         expect(columns).toBe(viewport.width === 390 ? 1 : 2);
