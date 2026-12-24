@@ -48,6 +48,8 @@ test('keyboard navigates from Work to a guide and back home', async ({ page, req
   await page.goto('/');
 
   const navigation = page.getByRole('navigation');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   for (const name of ['Speaking', 'Writing', 'Work']) {
     await page.keyboard.press('Tab');
     await expect(navigation.getByRole('link', { name, exact: true })).toBeFocused();
@@ -69,6 +71,8 @@ test('keyboard navigates from Work to a guide and back home', async ({ page, req
   await expect(page).toHaveURL(`${publicOrigin}/projects/tech-fluency/`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Greg Oyan / Projects' })).toBeFocused();
   await page.keyboard.press('Enter');
