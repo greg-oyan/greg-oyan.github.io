@@ -15,11 +15,11 @@
     document.dispatchEvent(new CustomEvent('themechange', { detail: theme }));
   }
   applyTheme();
-  themeButton.addEventListener('click', () => {
+  themeButton.onclick = () => {
     saved = root.dataset.theme === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem(key, saved); } catch {}
     applyTheme();
-  });
+  };
   system.addEventListener('change', applyTheme);
 
   const searchButton = document.querySelector('[data-search]');
@@ -31,22 +31,21 @@
       .map(title => [title, 'https://gregoryoyan.substack.com/p/' + title.toLowerCase().replace(/[?,]/g, '').replaceAll(' ', '-')]),
     ['Lunar Gateway', 'https://greg-oyan.github.io/lunar-gateway/'],
     ['An Interactive Essay About Assumptions', 'https://greg-oyan.github.io/Assumptions_Essay/'],
-    ...[
-      ['How can a nontechnical team evaluate an AI product?', 'tech-fluency'],
-      ['How do we know what Paul taught?', 'the-pauline-witness'],
-      ['What does a biblical timeline assume?', 'prophetic_timeline'],
-      ['When do two biblical passages echo each other?', 'project-echoes'],
-      ['Where did your mental picture of the past come from?', 'Assumptions_Essay'],
-      ['How often are your 80% forecasts right?', 'decision-engine'],
-      ['How do cost and schedule fit together in a lunar program?', 'lunar-gateway'],
-      ['What makes an unusual light curve worth investigating?', 'argus'],
-    ].map(([title, slug]) => [title, '/projects/' + slug + '/']),
+    ...`tech-fluency|Technical Fluency for Non-Engineers|How can a nontechnical team evaluate an AI product?
+the-pauline-witness|The Pauline Witness|How do we know what Paul taught?
+prophetic_timeline|The Prophetic Timeline|What does a biblical timeline assume?
+project-echoes|Project Echoes|When do two biblical passages echo each other?
+Assumptions_Essay|What Do You See?|Where did your mental picture of the past come from?
+decision-engine|Decision Friction Engine|How often are your 80% forecasts right?
+lunar-gateway|Lunar Gateway Application Ecosystem|How do cost and schedule fit together in a lunar program?
+argus|Argus|What makes an unusual light curve worth investigating?`.split('\n').map(row => row.split('|'))
+      .map(([slug, name, title]) => [title, '/projects/' + slug + '/', name]),
   ];
 
-  function modal(id, title, body, autofocus = '') {
+  function modal(id, title, body, focus = '') {
     document.body.insertAdjacentHTML('beforeend', `<dialog class=overlay id=${id} aria-labelledby=${id}-title>
-      <div class=dialog-header><h2 id=${id}-title>${title}</h2><form method=dialog><button class=button ${autofocus}>Close</button></form></div>
-      ${body}</dialog>`);
+<div class=dialog-header><h2 id=${id}-title>${title}</h2><form method=dialog><button class=button ${focus}>Close</button></form></div>
+${body}</dialog>`);
     return document.getElementById(id);
   }
   const search = modal('site-search', 'Search', `
@@ -66,19 +65,20 @@
 
   function filter() {
     const query = input.value.toLowerCase().trim();
-    const matches = items.filter(([title]) => {
+    const fuzzy = text => {
       let pos = 0;
-      for (const ch of title.toLowerCase()) if (ch === query[pos]) pos++;
+      for (const ch of text.toLowerCase()) if (ch === query[pos]) pos++;
       return pos === query.length;
-    });
+    };
+    const matches = items.filter(([title, , name = '']) => fuzzy(title) || fuzzy(name));
     results.replaceChildren(...matches.map(([title, url]) => {
       const li = document.createElement('li');
-      const link = li.appendChild(document.createElement('a'));
-      link.href = url;
-      link.textContent = title;
+      const a = li.appendChild(document.createElement('a'));
+      a.href = url;
+      a.textContent = title;
       return li;
     }));
-    count.textContent = matches.length + (matches.length === 1 ? ' result' : ' results');
+    count.textContent = matches.length + ' result' + (matches.length === 1 ? '' : 's');
     results.hidden = !matches.length;
     empty.hidden = !!matches.length;
   }
@@ -88,25 +88,25 @@
     filter();
     search.showModal();
   }
-  searchButton.addEventListener('click', openSearch);
-  input.addEventListener('input', filter);
-  empty.querySelector('button').addEventListener('click', () => {
+  searchButton.onclick = openSearch;
+  input.oninput = filter;
+  empty.querySelector('button').onclick = () => {
     input.value = '';
     filter();
     input.focus();
-  });
-  search.addEventListener('keydown', event => {
+  };
+  search.onkeydown = e => {
     const links = [...results.querySelectorAll('a')];
-    const index = links.indexOf(event.target);
-    if (!links.length || (event.target !== input && index < 0)) return;
-    if (event.key === 'Enter' && event.target === input) links[0].click();
-    else if (event.key === 'ArrowDown') links[Math.min(index + 1, links.length - 1)].focus();
-    else if (event.key === 'ArrowUp') (index < 0 ? links.at(-1) : links[index - 1] || input).focus();
+    const i = links.indexOf(e.target);
+    if (!links.length || (e.target !== input && i < 0)) return;
+    if (e.key === 'Enter' && e.target === input) links[0].click();
+    else if (e.key === 'ArrowDown') links[Math.min(i + 1, links.length - 1)].focus();
+    else if (e.key === 'ArrowUp') (i < 0 ? links.at(-1) : links[i - 1] || input).focus();
     else return;
-    event.preventDefault();
-  });
+    e.preventDefault();
+  };
   results.onclick = () => search.close();
-  document.addEventListener('keydown', e => {
+  document.onkeydown = e => {
     if (e.defaultPrevented || e.repeat || e.isComposing) return;
     const modified = e.ctrlKey || e.metaKey;
     if (modified && !e.altKey && e.key.toLowerCase() === 'k') {
@@ -117,5 +117,5 @@
       e.preventDefault();
       shortcuts.showModal();
     }
-  });
+  };
 }

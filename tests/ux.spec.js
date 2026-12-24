@@ -79,6 +79,22 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(page).toHaveURL(guide);
     });
 
+    test('search finds guides by project name as well as question', async ({ page }) => {
+      await page.goto(guide);
+      await page.getByRole('button', { name: 'Search' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Search' });
+      const input = dialog.getByRole('searchbox');
+      for (const [name, question, href] of [
+        ['Argus', 'What makes an unusual light curve worth investigating?', '/projects/argus/'],
+        ['Project Echoes', 'When do two biblical passages echo each other?', '/projects/project-echoes/'],
+      ]) {
+        await input.fill(name);
+        const link = dialog.getByRole('link', { name: question, exact: true });
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute('href', href);
+      }
+    });
+
     test('search recovers from no results and restores focus; shortcuts ignore typing', async ({ page }) => {
       await page.goto(guide);
       const search = page.getByRole('button', { name: 'Search' });
