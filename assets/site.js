@@ -105,7 +105,7 @@ ${body}</dialog>`);
     else return;
     e.preventDefault();
   };
-  results.onclick = () => search.close();
+  results.onclick = e => { if (e.target.closest('a')) search.close(); };
   document.onkeydown = e => {
     if (e.defaultPrevented || e.repeat || e.isComposing) return;
     const modified = e.ctrlKey || e.metaKey;

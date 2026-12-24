@@ -97,6 +97,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       }
     });
 
+    test('clicking blank result-list padding leaves search open', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Search' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Search' });
+      await dialog.getByRole('list').click({ position: { x: 2, y: 2 } });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole('link', { name: 'Work', exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL('/#work');
+    });
+
     test('search recovers from no results and restores focus; shortcuts ignore typing', async ({ page }) => {
       await page.goto(guide);
       const search = page.getByRole('button', { name: 'Search' });
