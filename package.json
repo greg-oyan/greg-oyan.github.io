@@ -1,0 +1,12 @@
+{
+  "name": "greg-oyan-portfolio",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "check:links": "node scripts/check-links.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "~4.13.0",
+    "@playwright/test": "^1.66.1"
+  }
+}
