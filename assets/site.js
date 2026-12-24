@@ -4,10 +4,11 @@
   const key = 'greg-oyan-theme';
   let saved;
   try { saved = localStorage.getItem(key); } catch {}
-  const themeButton = document.querySelector('[data-theme-toggle]');
+  const $ = selector => document.querySelector(selector);
+  const themeButton = $('[data-theme-toggle]');
   function applyTheme() {
     const theme = ['light', 'dark'].includes(saved) ? saved : system.matches ? 'dark' : 'light';
-    document.querySelector('[name=theme-color]').content = theme === 'dark' ? '#120c0d' : '#faf8f6';
+    $('[name=theme-color]').content = theme === 'dark' ? '#120c0d' : '#faf8f6';
     themeButton.setAttribute('aria-pressed', theme === 'dark');
     themeButton.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
     if (root.dataset.theme === theme) return;
@@ -22,7 +23,7 @@
   };
   system.addEventListener('change', applyTheme);
 
-  const searchButton = document.querySelector('[data-search]');
+  const searchButton = $('[data-search]');
   const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl+K';
   searchButton.querySelector('kbd').textContent = shortcut;
   const items = [
@@ -58,29 +59,27 @@ ${body}</dialog>`);
     [shortcut, 'Open search'], ['?', 'Show keyboard shortcuts'], ['↑ / ↓', 'Move between search results'],
     ['Enter', 'Open a search result'], ['Esc', 'Close the dialog'],
   ].map(([key, text]) => `<dt><kbd>${key}</kbd></dt><dd>${text}</dd>`).join('')}</dl>`, 'autofocus');
-  const input = search.querySelector('input');
-  const results = search.querySelector('ul');
-  const count = search.querySelector('[aria-live]');
-  const empty = search.querySelector('.search-empty');
+  const input = $('#search-input');
+  const results = $('.results');
+  const count = $('.result-count');
+  const empty = $('.search-empty');
 
   function filter() {
     const query = input.value.toLowerCase().trim();
-    const fuzzy = text => {
+    const rank = text => {
+      text = text.toLowerCase();
+      if (text.includes(query)) return 2;
       let pos = 0;
-      for (const ch of text.toLowerCase()) if (ch === query[pos]) pos++;
-      return pos === query.length;
+      for (const ch of text) if (ch === query[pos]) pos++;
+      return +(pos === query.length);
     };
-    const matches = items.filter(([title, , name = '']) => fuzzy(title) || fuzzy(name));
-    results.replaceChildren(...matches.map(([title, url]) => {
-      const li = document.createElement('li');
-      const a = li.appendChild(document.createElement('a'));
-      a.href = url;
-      a.textContent = title;
-      return li;
-    }));
-    count.textContent = matches.length + ' result' + (matches.length === 1 ? '' : 's');
-    results.hidden = !matches.length;
-    empty.hidden = !!matches.length;
+    const matches = items.map(([title, url, name = '']) => [title, url, Math.max(rank(title), rank(name))])
+      .filter(item => item[2]).sort((a, b) => b[2] - a[2]);
+    results.innerHTML = matches.map(([title, url]) => `<li><a href="${url}">${title}</a></li>`).join('');
+    const n = matches.length;
+    count.textContent = n + ' result' + (n === 1 ? '' : 's');
+    results.hidden = !n;
+    empty.hidden = !!n;
   }
   function openSearch() {
     if (search.open || shortcuts.open) return;

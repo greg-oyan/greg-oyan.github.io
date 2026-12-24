@@ -95,6 +95,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute('href', href);
       }
+      await input.fill('Echoes');
+      await expect(dialog.getByRole('link').first()).toHaveText('When do two biblical passages echo each other?');
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/projects/project-echoes/');
     });
 
     test('clicking blank result-list padding leaves search open', async ({ page }) => {
