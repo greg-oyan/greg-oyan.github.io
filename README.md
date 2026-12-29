@@ -1,38 +1,51 @@
 # Greg Oyan
 
-[Personal website](https://greg-oyan.github.io/) by Greg Oyan. Serve the repository root as static HTML. Keep the project pages, homepage links, sitemap and llms.txt in sync.
+The source for my personal website, with links to my writing, speaking and projects.
 
-## What this is
+**Live link:** https://greg-oyan.github.io/
 
-A static portfolio with links to Greg Oyan's writing, speaking, and project guides.
+![The homepage: the name Greg Oyan, section tabs and a quote above red lines on a dark background](docs/screenshot.png)
 
-## Who it's for
+## What it does
 
-Readers, event organizers, and anyone exploring the projects and their source material.
+- Links to essays from The Good Return.
+- Invites speaking requests and gives contact links.
+- Features projects and gives each listed project guide its own page.
+- Offers keyboard search (Ctrl+K or Cmd+K) and a shortcut list (?).
 
-## Preview
+## Why it matters
 
-![Portfolio homepage](assets/portfolio-preview.png)
+Writing, speaking and projects sit in one place, so a visitor does not have to hunt through several accounts. Project pages say what each project asks and link to the source.
 
-## Running locally & testing
+## Status
 
-Serve the site with `python3 -m http.server 8000` and open
-<http://localhost:8000/>. No build is needed.
+- **Works:** the homepage and project pages are live, in a dark design that works on phones and desktops.
+- **Not yet:** search has no visible button, so it cannot be opened on a touch device.
 
-To run the browser smoke, accessibility, and mobile timing checks, use Node.js 20
-and Python 3:
+## Run it locally
+
+You need Git and Python 3. No build step is needed.
+
+```sh
+git clone https://github.com/greg-oyan/greg-oyan.github.io.git
+cd greg-oyan.github.io
+python3 -m http.server 8000
+```
+
+Open <http://localhost:8000/>. To run the tests, you also need Node.js 20:
 
 ```sh
 npm ci
 npx playwright install chromium
 npm test
+npm run check:links
 ```
 
-Run `npm run check:links` to check portfolio routes, anchors, and external URLs.
-Pass `-- --report link-check-report.md` or `-- --json link-check-report.json` to save the result.
+See [development notes](docs/development.md) for more.
 
-## Limits
+## Limits, credits, license
 
-The portfolio has no backend, accounts, or stored visitor data. Linked projects
-are maintained separately. External sites can block automated requests even when
-their links work in a browser; verify reported failures before changing a link.
+- **Limits:** there is no backend, account system or stored visitor data. Linked projects are maintained separately.
+- **Credits:** the homepage loads the Geist typeface from Google Fonts. Tests use Playwright and axe. See [CITATION.cff](CITATION.cff) to cite this work.
+- **License:** no license file has been added yet.
+- **Site:** https://greg-oyan.github.io/
