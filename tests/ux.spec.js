@@ -24,41 +24,35 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         const columns = await page.locator(grid).evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
         expect(columns).toBe(viewport.width === 390 ? 1 : 2);
       }
-      for (const target of await page.locator('nav a, .controls button:visible').all()) {
+      for (const target of await page.locator('nav a').all()) {
         const { width, height } = await target.boundingBox();
         expect(width).toBeGreaterThanOrEqual(44);
         expect(height).toBeGreaterThanOrEqual(44);
       }
     });
 
-    test('dark is the default on any device and a saved theme persists across routes', async ({ page }) => {
+    test('every page is dark and ignores a saved light theme', async ({ page }) => {
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
       await page.emulateMedia({ colorScheme: 'light' });
-      await page.goto('/');
-      const root = page.locator('html');
-      const themeButton = page.locator('[data-theme-toggle]');
-      await expect(root).toHaveAttribute('data-theme', 'dark');
-      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 12, 13)');
-      await expect(themeButton).toHaveAccessibleName('Light mode');
-      await page.getByRole('button', { name: 'Light mode' }).click();
-      await expect(root).toHaveAttribute('data-theme', 'light');
-      await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#faf8f6');
-      await page.goto(guide);
-      await expect(root).toHaveAttribute('data-theme', 'light');
-      await page.reload();
-      await expect(root).toHaveAttribute('data-theme', 'light');
-      await themeButton.press('Enter');
-      await expect(root).toHaveAttribute('data-theme', 'dark');
-      expect(await page.evaluate(() => localStorage.getItem('greg-oyan-theme'))).toBe('dark');
-    });
-
-    test('the top of each page has no search, theme or shortcut buttons', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('greg-oyan-theme', 'light'));
       for (const path of ['/', ...guides]) {
         await page.goto(path);
-        await expect(page.locator('header button, header kbd')).toHaveCount(0);
-        await expect(page.getByRole('button', { name: 'Search' })).toHaveCount(0);
-        const help = page.getByRole('button', { name: 'Keyboard shortcuts' });
-        if (viewport.width === 390) await expect(help).toBeHidden();
-        else await expect(help).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 12, 13)');
+        await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#120c0d');
+      }
+      expect(await page.evaluate(() => localStorage.getItem('greg-oyan-theme'))).toBe('light');
+      expect(errors).toEqual([]);
+    });
+
+    test('no page shows search, theme or shortcut buttons', async ({ page }) => {
+      for (const path of ['/', ...guides]) {
+        await page.goto(path);
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('header kbd, [data-theme-toggle], [data-shortcuts]')).toHaveCount(0);
+        await expect(page.locator('button:visible')).toHaveCount(0);
       }
     });
 
@@ -74,15 +68,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       }
     });
 
-    test('unavailable storage does not block theme or navigation', async ({ page }) => {
+    test('unavailable storage does not block navigation', async ({ page }) => {
       await page.addInitScript(() => {
         for (const method of ['getItem', 'setItem']) {
           Storage.prototype[method] = () => { throw new DOMException('Storage disabled', 'SecurityError'); };
         }
       });
       await page.goto(guide);
-      await page.getByRole('button', { name: 'Light mode' }).click();
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
       await page.getByRole('link', { name: 'Greg Oyan / Projects' }).click();
       await expect(page).toHaveURL('/#work');
     });
@@ -217,8 +209,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.keyboard.press('Control+k');
       await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
       await expect(page.locator('dialog[open]')).toBeHidden();
-      await expect(page.locator('canvas, nav, .controls, .skip-link')).toHaveCount(4);
-      for (const chrome of await page.locator('canvas, nav, .controls, .skip-link').all()) {
+      await expect(page.locator('canvas, nav, .skip-link')).toHaveCount(3);
+      for (const chrome of await page.locator('canvas, nav, .skip-link').all()) {
         await expect(chrome).toBeHidden();
       }
       await expect(page.locator('blockquote')).toBeVisible();
@@ -242,7 +234,6 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     test('dialogs maintain contrast during their entrance animation', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.addInitScript(() => localStorage.setItem('greg-oyan-theme', 'light'));
       await page.addInitScript(() => {
         document.addEventListener('animationstart', ({ target }) => {
           if (!target.matches('dialog.overlay')) return;
@@ -266,23 +257,20 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       }
     });
 
-    for (const colorScheme of ['light', 'dark']) {
-      test(`${colorScheme} pages and dialogs have no blocking axe violations`, async ({ page }) => {
-        await page.addInitScript(theme => localStorage.setItem('greg-oyan-theme', theme), colorScheme);
-        const check = async () => {
-          const { violations } = await new AxeBuilder({ page }).analyze();
-          expect(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact))).toEqual([]);
-        };
-        for (const path of ['/', ...guides]) {
-          await page.goto(path);
-          await check();
-        }
-        await page.keyboard.press('Control+k');
+    test('pages and dialogs have no blocking axe violations', async ({ page }) => {
+      const check = async () => {
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact))).toEqual([]);
+      };
+      for (const path of ['/', ...guides]) {
+        await page.goto(path);
         await check();
-        await page.keyboard.press('Escape');
-        await page.keyboard.press('?');
-        await check();
-      });
-    }
+      }
+      await page.keyboard.press('Control+k');
+      await check();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('?');
+      await check();
+    });
   });
 }

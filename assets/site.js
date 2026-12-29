@@ -1,24 +1,5 @@
 {
-  const root = document.documentElement;
-  const key = 'greg-oyan-theme';
-  let saved;
-  try { saved = localStorage.getItem(key); } catch {}
   const $ = selector => document.querySelector(selector);
-  const themeButton = $('[data-theme-toggle]');
-  function applyTheme() {
-    const theme = saved === 'light' ? 'light' : 'dark';
-    $('[name=theme-color]').content = theme === 'dark' ? '#120c0d' : '#faf8f6';
-    themeButton.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
-    if (root.dataset.theme === theme) return;
-    root.dataset.theme = theme;
-    document.dispatchEvent(new CustomEvent('themechange', { detail: theme }));
-  }
-  applyTheme();
-  themeButton.onclick = () => {
-    saved = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem(key, saved); } catch {}
-    applyTheme();
-  };
 
   const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl+K';
   const items = [
@@ -83,7 +64,6 @@ ${body}</dialog>`);
     search.showModal();
     filter();
   }
-  $('[data-shortcuts]').onclick = () => shortcuts.showModal();
   input.oninput = filter;
   empty.querySelector('button').onclick = () => {
     input.value = '';

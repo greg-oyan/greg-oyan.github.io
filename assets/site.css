@@ -19,7 +19,7 @@
   font-family: Geist, 'Helvetica Neue', Arial, sans-serif;
 }
 
-:root, [data-theme="dark"] {
+:root {
   color-scheme: dark;
   --bg: #120c0d;
   --ink: #f8fafc;
@@ -34,23 +34,6 @@
   --guide-label: #edb4a3;
   --guide-line: #624144;
   --focus-ring: #f08a84;
-}
-
-[data-theme="light"] {
-  color-scheme: light;
-  --bg: #faf8f6;
-  --ink: #161112;
-  --muted: #5d4e4e;
-  --panel: #fff;
-  --line: #e0d3d1;
-  --control-line: #987475;
-  --accent: var(--accent-base);
-  --label: var(--accent-base);
-  --question: var(--muted);
-  --guide-link: var(--accent-base);
-  --guide-label: var(--accent-base);
-  --guide-line: var(--line);
-  --focus-ring: var(--accent-base);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -98,9 +81,6 @@ button, input { font: inherit; }
 .hero-nav a { justify-content: center; text-decoration: none; }
 .hero figure { margin-block-start: clamp(56px, 7vw, 96px); max-inline-size: 500px; }
 .hero blockquote { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.28; letter-spacing: -.02em; }
-
-.controls { display: flex; flex-wrap: wrap; column-gap: 24px; font-size: 15px; }
-.quiet { min-block-size: 44px; min-inline-size: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: start; text-decoration: underline; text-underline-offset: .23em; cursor: pointer; }
 
 .button, .action {
   display: inline-flex;
@@ -154,7 +134,6 @@ kbd { font: inherit; color: var(--muted); white-space: nowrap; }
 .contact-email a { text-decoration: none; }
 .footer-links { column-gap: 32px; margin-block-start: 28px; font-size: 18px; font-weight: 500; }
 .signature { margin-block-start: clamp(72px, 9vw, 120px); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; color: #5e5355; font-size: 15px; }
-.contact .controls { color: #5e5355; }
 
 .guide-page { box-sizing: content-box; max-inline-size: 42rem; margin: 8vh auto; padding-inline: 6%; font-family: system-ui, sans-serif; font-size: 1.16rem; line-height: 1.65; }
 .guide-page a { color: var(--guide-link); text-underline-offset: 4px; }
@@ -162,7 +141,6 @@ kbd { font: inherit; color: var(--muted); white-space: nowrap; }
 .guide h2 { font-size: 1rem; color: var(--guide-label); margin-block-start: 3rem; }
 .guide p { margin-block-start: 1em; }
 .guide footer { border-block-start: 1px solid var(--guide-line); margin-block-start: 3rem; padding-block-start: 1rem; }
-.guide footer .controls { margin-block-start: 1rem; color: var(--muted); }
 
 .overlay {
   inline-size: min(34rem, calc(100% - var(--space-4)));
@@ -196,10 +174,6 @@ kbd { font: inherit; color: var(--muted); white-space: nowrap; }
   .feature-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (max-width: 47.9375rem), (hover: none), (pointer: coarse) {
-  .shortcut-help { display: none; }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
@@ -212,7 +186,7 @@ kbd { font: inherit; color: var(--muted); white-space: nowrap; }
 @media print {
   :root { --bg: #fff; --panel: #fff; --ink: #000; --muted: #000; --accent: #000; --line: #bbb; color-scheme: light; }
   body { font-size: 11pt; }
-  .hero canvas, nav, .skip-link, .controls, .overlay, .overlay::backdrop { display: none !important; }
+  .hero canvas, nav, .skip-link, .overlay, .overlay::backdrop { display: none !important; }
   .hero { min-block-size: 0; }
   .hero-header, .hero figure, .section, .contact, .guide-page { padding: 0; margin-block: var(--space-2); }
   .shell, .guide-page { padding-inline: 0; }
