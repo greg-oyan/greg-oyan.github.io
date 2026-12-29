@@ -2,7 +2,7 @@ const AxeBuilder = require('@axe-core/playwright').default;
 const { expect, test } = require('@playwright/test');
 
 const guide = '/projects/tech-fluency/';
-const guides = [guide, ...['Assumptions_Essay', 'argus', 'decision-engine', 'lunar-gateway',
+const guides = [guide, ...['Assumptions_Essay', 'argus', 'decision-engine', 'evidence-ledger', 'lunar-gateway',
   'project-echoes', 'prophetic_timeline', 'the-pauline-witness'].map(slug => '/projects/' + slug + '/')];
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
@@ -85,7 +85,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       const dialog = page.getByRole('dialog', { name: 'Search' });
       const input = dialog.getByRole('searchbox');
       await expect(input).toBeFocused();
-      await expect(dialog.locator('[aria-live]')).toHaveText('18 results');
+      await expect(dialog.locator('[aria-live]')).toHaveText('19 results');
       await input.fill('nontech tm');
       const result = dialog.getByRole('link', { name: 'How can a nontechnical team evaluate an AI product?' });
       await expect(result).toHaveAttribute('href', guide);
@@ -166,7 +166,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(dialog.locator('[aria-live]')).toHaveText('0 results');
       await dialog.getByRole('button', { name: 'Clear' }).click();
       await expect(input).toBeFocused();
-      await expect(dialog.locator('[aria-live]')).toHaveText('18 results');
+      await expect(dialog.locator('[aria-live]')).toHaveText('19 results');
       await page.keyboard.press('?');
       await expect(input).toBeFocused();
       await page.keyboard.press('Escape');

@@ -6,6 +6,7 @@ const guides = [
   '/projects/Assumptions_Essay/',
   '/projects/argus/',
   '/projects/decision-engine/',
+  '/projects/evidence-ledger/',
   '/projects/lunar-gateway/',
   '/projects/project-echoes/',
   '/projects/prophetic_timeline/',
