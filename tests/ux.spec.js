@@ -20,40 +20,58 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(page.locator('main #main-content')).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(page.getByRole('link', { name: 'Get in touch' })).toBeFocused();
-      for (const grid of ['.feature-grid', '.questions']) {
+      for (const grid of ['.feature-grid']) {
         const columns = await page.locator(grid).evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
         expect(columns).toBe(viewport.width === 390 ? 1 : 2);
       }
-      for (const target of await page.locator('nav a, .controls button').all()) {
+      for (const target of await page.locator('nav a, .controls button:visible').all()) {
         const { width, height } = await target.boundingBox();
         expect(width).toBeGreaterThanOrEqual(44);
         expect(height).toBeGreaterThanOrEqual(44);
       }
     });
 
-    test('theme follows the system, persists across routes, and updates browser chrome', async ({ page }) => {
-      await page.emulateMedia({ colorScheme: 'dark' });
+    test('dark is the default on any device and a saved theme persists across routes', async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'light' });
       await page.goto('/');
       const root = page.locator('html');
-      await expect(root).toHaveAttribute('data-theme', 'dark');
       const themeButton = page.locator('[data-theme-toggle]');
+      await expect(root).toHaveAttribute('data-theme', 'dark');
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 12, 13)');
       await expect(themeButton).toHaveAccessibleName('Light mode');
-      await expect(themeButton).not.toHaveAttribute('aria-pressed', /.+/);
-      await page.emulateMedia({ colorScheme: 'light' });
+      await page.getByRole('button', { name: 'Light mode' }).click();
       await expect(root).toHaveAttribute('data-theme', 'light');
       await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#faf8f6');
-      await page.getByRole('button', { name: 'Dark mode' }).click();
-      await expect(root).toHaveAttribute('data-theme', 'dark');
       await page.goto(guide);
-      await expect(root).toHaveAttribute('data-theme', 'dark');
-      await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#120c0d');
-      await page.reload();
-      await expect(root).toHaveAttribute('data-theme', 'dark');
-      await expect(themeButton).toHaveAccessibleName('Light mode');
-      await themeButton.press('Enter');
       await expect(root).toHaveAttribute('data-theme', 'light');
-      await expect(themeButton).toHaveAccessibleName('Dark mode');
-      await expect(themeButton).not.toHaveAttribute('aria-pressed', /.+/);
+      await page.reload();
+      await expect(root).toHaveAttribute('data-theme', 'light');
+      await themeButton.press('Enter');
+      await expect(root).toHaveAttribute('data-theme', 'dark');
+      expect(await page.evaluate(() => localStorage.getItem('greg-oyan-theme'))).toBe('dark');
+    });
+
+    test('the top of each page has no search, theme or shortcut buttons', async ({ page }) => {
+      for (const path of ['/', ...guides]) {
+        await page.goto(path);
+        await expect(page.locator('header button, header kbd')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Search' })).toHaveCount(0);
+        const help = page.getByRole('button', { name: 'Keyboard shortcuts' });
+        if (viewport.width === 390) await expect(help).toBeHidden();
+        else await expect(help).toBeVisible();
+      }
+    });
+
+    test('background lines stay below the quote on phones', async ({ page }) => {
+      test.skip(viewport.width !== 390);
+      for (const width of [320, 390, 767]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto('/');
+        const quote = await page.locator('blockquote').boundingBox();
+        const lines = await page.locator('#hero canvas').boundingBox();
+        expect(lines.y).toBeGreaterThanOrEqual(quote.y + quote.height);
+        expect(lines.height).toBeGreaterThan(400);
+      }
     });
 
     test('unavailable storage does not block theme or navigation', async ({ page }) => {
@@ -62,10 +80,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
           Storage.prototype[method] = () => { throw new DOMException('Storage disabled', 'SecurityError'); };
         }
       });
-      await page.emulateMedia({ colorScheme: 'light' });
       await page.goto(guide);
-      await page.getByRole('button', { name: 'Dark mode' }).click();
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await page.getByRole('button', { name: 'Light mode' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
       await page.getByRole('link', { name: 'Greg Oyan / Projects' }).click();
       await expect(page).toHaveURL('/#work');
     });
@@ -116,7 +133,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     test('search finds guides by project name as well as question', async ({ page }) => {
       await page.goto(guide);
-      await page.getByRole('button', { name: 'Search' }).click();
+      await page.keyboard.press('Control+k');
       const dialog = page.getByRole('dialog', { name: 'Search' });
       const input = dialog.getByRole('searchbox');
       for (const [name, question, href] of [
@@ -136,7 +153,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     test('clicking blank result-list padding leaves search open', async ({ page }) => {
       await page.goto('/');
-      await page.getByRole('button', { name: 'Search' }).click();
+      await page.keyboard.press('Control+k');
       const dialog = page.getByRole('dialog', { name: 'Search' });
       await dialog.getByRole('list').click({ position: { x: 2, y: 2 } });
       await expect(dialog).toBeVisible();
@@ -147,9 +164,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     test('search recovers from no results and restores focus; shortcuts ignore typing', async ({ page }) => {
       await page.goto(guide);
-      const search = page.getByRole('button', { name: 'Search' });
-      await search.focus();
-      await page.keyboard.press('Enter');
+      const opener = page.getByRole('link', { name: 'Greg Oyan / Projects' });
+      await opener.focus();
+      await page.keyboard.press('Control+k');
       const dialog = page.getByRole('dialog', { name: 'Search' });
       const input = dialog.getByRole('searchbox');
       await input.fill('zzzzzzz');
@@ -162,11 +179,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(input).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(dialog).not.toBeVisible();
-      await expect(search).toBeFocused();
+      await expect(opener).toBeFocused();
       await page.keyboard.press('?');
       await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
       await page.keyboard.press('Escape');
-      await expect(search).toBeFocused();
+      await expect(opener).toBeFocused();
     });
 
     test('search starts at the top after changing the query, clearing or reopening', async ({ page }) => {
@@ -197,7 +214,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     test('print keeps the page copy and hides interactive chrome', async ({ page }) => {
       await page.goto('/');
-      await page.getByRole('button', { name: 'Search' }).click();
+      await page.keyboard.press('Control+k');
       await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
       await expect(page.locator('dialog[open]')).toBeHidden();
       await expect(page.locator('canvas, nav, .controls, .skip-link')).toHaveCount(4);
@@ -224,7 +241,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     });
 
     test('dialogs maintain contrast during their entrance animation', async ({ page }) => {
-      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.addInitScript(() => localStorage.setItem('greg-oyan-theme', 'light'));
       await page.addInitScript(() => {
         document.addEventListener('animationstart', ({ target }) => {
           if (!target.matches('dialog.overlay')) return;
@@ -244,12 +262,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
         expect(violations).toEqual([]);
         await page.keyboard.press('Escape');
+        await expect(page.locator('body')).toBeFocused();
       }
     });
 
     for (const colorScheme of ['light', 'dark']) {
       test(`${colorScheme} pages and dialogs have no blocking axe violations`, async ({ page }) => {
-        await page.emulateMedia({ colorScheme });
+        await page.addInitScript(theme => localStorage.setItem('greg-oyan-theme', theme), colorScheme);
         const check = async () => {
           const { violations } = await new AxeBuilder({ page }).analyze();
           expect(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact))).toEqual([]);
@@ -258,7 +277,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
           await page.goto(path);
           await check();
         }
-        await page.getByRole('button', { name: 'Search' }).click();
+        await page.keyboard.press('Control+k');
         await check();
         await page.keyboard.press('Escape');
         await page.keyboard.press('?');

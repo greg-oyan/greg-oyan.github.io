@@ -1,13 +1,12 @@
 {
   const root = document.documentElement;
-  const system = matchMedia('(prefers-color-scheme: dark)');
   const key = 'greg-oyan-theme';
   let saved;
   try { saved = localStorage.getItem(key); } catch {}
   const $ = selector => document.querySelector(selector);
   const themeButton = $('[data-theme-toggle]');
   function applyTheme() {
-    const theme = ['light', 'dark'].includes(saved) ? saved : system.matches ? 'dark' : 'light';
+    const theme = saved === 'light' ? 'light' : 'dark';
     $('[name=theme-color]').content = theme === 'dark' ? '#120c0d' : '#faf8f6';
     themeButton.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
     if (root.dataset.theme === theme) return;
@@ -20,11 +19,8 @@
     try { localStorage.setItem(key, saved); } catch {}
     applyTheme();
   };
-  system.addEventListener('change', applyTheme);
 
-  const searchButton = $('[data-search]');
   const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl+K';
-  searchButton.querySelector('kbd').textContent = shortcut;
   const items = [
     ...['Speaking', 'Writing', 'Work', 'About', 'Contact'].map(title => [title, '/#' + title.toLowerCase()]),
     ...['The Middle Must Get Louder', 'AI, Truth, and the Christian Imagination', 'Are We Bad Samaritans?']
@@ -87,7 +83,7 @@ ${body}</dialog>`);
     search.showModal();
     filter();
   }
-  searchButton.onclick = openSearch;
+  $('[data-shortcuts]').onclick = () => shortcuts.showModal();
   input.oninput = filter;
   empty.querySelector('button').onclick = () => {
     input.value = '';
