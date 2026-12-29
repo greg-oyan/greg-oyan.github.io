@@ -15,7 +15,8 @@ project-echoes|Project Echoes|When do two biblical passages echo each other?
 Assumptions_Essay|What Do You See?|Where did your mental picture of the past come from?
 decision-engine|Decision Friction Engine|How often are your 80% forecasts right?
 lunar-gateway|Lunar Gateway Application Ecosystem|How do cost and schedule fit together in a lunar program?
-argus|Argus|What makes an unusual light curve worth investigating?`.split('\n').map(row => row.split('|'))
+argus|Argus|What makes an unusual light curve worth investigating?
+evidence-ledger|Evidence Ledger|Does a document back up its own claims?`.split('\n').map(row => row.split('|'))
       .map(([slug, name, title]) => [title, '/projects/' + slug + '/', name]),
   ];
 

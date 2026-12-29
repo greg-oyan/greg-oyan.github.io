@@ -11,6 +11,7 @@ const guides = [
   ['decision-engine', 'How often are your 80% forecasts right?', 'Decision Friction Engine', 2, false],
   ['lunar-gateway', 'How do cost and schedule fit together in a lunar program?', 'Lunar Gateway Application Ecosystem', 2, true],
   ['argus', 'What makes an unusual light curve worth investigating?', 'Argus', 2, true],
+  ['evidence-ledger', 'Does a document back up its own claims?', 'Evidence Ledger', 3, 'https://evidence-ledger-woad.vercel.app'],
 ];
 
 async function expectLink(scope, name, href) {
@@ -75,7 +76,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         const footer = page.locator('footer');
         await expectLink(footer, 'Read the source and documentation', 'https://github.com/greg-oyan/' + slug);
         if (hasProject) {
-          await expectLink(footer, 'Open the project', origin + '/' + slug + '/');
+          await expectLink(footer, 'Open the project', typeof hasProject === 'string' ? hasProject : origin + '/' + slug + '/');
         } else {
           await expect(footer.getByRole('link', { name: 'Open the project', exact: true })).toHaveCount(0);
         }

@@ -12,6 +12,7 @@
 - [Decision Friction Engine](https://greg-oyan.github.io/projects/decision-engine/): Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.
 - [Lunar Gateway Application Ecosystem](https://greg-oyan.github.io/projects/lunar-gateway/): Greg Oyan built an independent 3D simulation and a set of interactive tools for exploring NASA’s Lunar Gateway program.
 - [Argus](https://greg-oyan.github.io/projects/argus/): Greg Oyan built a Python pipeline and a React workstation that turn public sky-survey observations into case files for review.
+- [Evidence Ledger](https://greg-oyan.github.io/projects/evidence-ledger/): Evidence Ledger checks whether a document backs up its own claims.
 
 ## Profiles
 
