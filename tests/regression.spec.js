@@ -6,7 +6,7 @@ const guides = [
   ['tech-fluency', 'How can a nontechnical team evaluate an AI product?', 'Technical Fluency for Non-Engineers', 3, true],
   ['the-pauline-witness', 'How do we know what Paul taught?', 'The Pauline Witness', 2, false],
   ['prophetic_timeline', 'What does a biblical timeline assume?', 'The Prophetic Timeline', 2, false],
-  ['project-echoes', 'When do two biblical passages echo each other?', 'Project Echoes', 2, false],
+  ['project-echoes', 'When do two biblical passages echo each other?', 'Project Echoes', 2, true],
   ['Assumptions_Essay', 'Where did your mental picture of the past come from?', 'What Do You See?', 2, true],
   ['decision-engine', 'How often are your 80% forecasts right?', 'Decision Friction Engine', 2, false],
   ['lunar-gateway', 'How do cost and schedule fit together in a lunar program?', 'Lunar Gateway Application Ecosystem', 2, true],
