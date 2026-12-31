@@ -49,3 +49,7 @@ See [development notes](docs/development.md) for more.
 - **Credits:** the homepage loads the Geist typeface from Google Fonts. Tests use Playwright and axe. See [CITATION.cff](CITATION.cff) to cite this work.
 - **License:** no license file has been added yet.
 - **Site:** https://greg-oyan.github.io/
+
+## Project Echoes
+
+`project-echoes/` is a copy of the `site/` folder in [greg-oyan/project-echoes](https://github.com/greg-oyan/project-echoes). Change it there, then copy it here.
